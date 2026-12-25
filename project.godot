@@ -1,0 +1,46 @@
+; Engine configuration file.
+; Sternenhüpfer – Jump'n'Run für die ganze Familie (bis zu 4 Spieler)
+
+config_version=5
+
+[application]
+
+config/name="Sternenhüpfer"
+config/description="Jump'n'Run für die ganze Familie – bis zu 4 Spieler mit Controller"
+run/main_scene="res://scenes/map.tscn"
+config/features=PackedStringArray("4.4", "Forward Plus")
+config/icon="res://icon.png"
+config/quit_on_go_back=false
+
+[autoload]
+
+Game="*res://scripts/game.gd"
+Sfx="*res://scripts/sfx.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=0
+
+[importer_defaults]
+
+texture={
+"compress/high_quality": true,
+"compress/mode": 2,
+"mipmaps/generate": true
+}
+
+[physics]
+
+common/physics_ticks_per_second=60
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.45, 0.75, 1, 1)
+textures/vram_compression/import_etc2_astc=true
+viewport/hdr_2d=true

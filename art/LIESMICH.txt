@@ -1,0 +1,23 @@
+Eigene Spielfiguren
+===================
+
+Lege hier Bilder mit diesen Namen ab:
+
+  spieler_1.png  (Rot)
+  spieler_2.png  (Gelb)
+  spieler_3.png  (Grün)
+  spieler_4.png  (Blau)
+
+Tipps:
+- Die Figur soll nach RECHTS schauen (beim Laufen nach links wird sie automatisch gespiegelt).
+- Hintergrund durchsichtig (PNG). Eine Kinderzeichnung fotografieren und z.B. mit
+  remove.bg oder GIMP freistellen.
+- Bild ungefähr hochkant, z.B. 200 x 240 Pixel. Die Höhe wird im Spiel automatisch angepasst.
+- Danach Godot einmal öffnen (importiert das Bild) und neu starten.
+
+Die alten Fotos
+===============
+
+papa_*.png und drache_*.png stammen aus der ersten Fassung. Das Spiel benutzt sie nicht mehr und
+nimmt sie auch nicht in die fertige Spieldatei mit. Der Schattendrache und der Papa-Kopf kommen
+jetzt aus dem Figuren-Studio (tools/studio) und liegen fertig berechnet in art/figuren.
