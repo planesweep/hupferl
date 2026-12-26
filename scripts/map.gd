@@ -93,6 +93,9 @@ func _ready() -> void:
 	sel = Game.map_cursor if Game.map_cursor >= 0 else Game.unlocked - 1
 	sel = clampi(sel, 0, Game.unlocked - 1)
 	Sfx.play_music("music_map")
+	if Game.spielzeit.offenes_level() == sel:
+		_show_toast("Hier habt ihr aufgehört: Es geht an der letzten Fahne weiter!")
+		_toast_t = 5.0
 
 
 func _process(delta: float) -> void:
@@ -168,7 +171,7 @@ func _input(event: InputEvent) -> void:
 	elif ok:
 		Sfx.play("join")
 		Game.map_cursor = sel
-		Game.start_level(sel)
+		Game.start_level(sel, Game.spielzeit.fortsetzung(sel))
 	elif back:
 		_ask_quit()
 
@@ -337,6 +340,7 @@ func _draw() -> void:
 	stufe.shadow_size = 4
 	stufe.shadow_offset = Vector2(0, 3)
 	draw_style_box(stufe, Rect2(vp.x - 232, 22, 196, 40))
+	Game.spielzeit.male(self, Vector2(vp.x - 180, 88))
 	Fx.text(self, font, Vector2(vp.x - 232, 50), "X  " + Game.STUFEN[Game.schwierigkeit], 25, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 196, 6)
 
 	# Level-Punkte

@@ -103,7 +103,9 @@ var _zeit := 0.0                 # Sekunden im Level
 var _verluste := 0               # verlorene Leben
 var kampf_herzen := 0            # Endgegner: so viele Treffer gehen noch (0 von 0 = zählt nicht, siehe Game.boss_herzen)
 var kampf_herzen_max := 0
+var _geschummelt := false        # galt schon, bevor die Spielzeit gestern zu Ende war
 var _versuch := 1                # der wievielte Kampf gegen diesen Endgegner
+var _fahne := {}                 # letzte Fahne und die Punkte bis dorthin, falls die Spielzeit endet
 var _vor_kampf := {}             # letzte Fahne vor der Arena: Hier geht es weiter, wenn der Endgegner gewinnt
 var _liste: Control
 var _rekord := 0                 # Punkte der ganzen Welt, wenn sie in die Bestenliste passen
@@ -216,6 +218,7 @@ func _ready() -> void:
 	if not info.boss:
 		_plan_cameo()
 	schummel = SchummelEffekte.haenge_an(self)
+	schummel.geschummelt = schummel.geschummelt or _geschummelt
 	Witze.haenge_an(self)
 
 
@@ -499,8 +502,10 @@ func _build_level() -> void:
 		spawn_point = Game.weiter.pos
 		_zeit = Game.weiter.zeit
 		punkte = Game.weiter.punkte
-		_verluste = 1
+		_verluste = Game.weiter.get("verluste", 1)
 		_versuch = Game.weiter.get("versuch", 1)
+		_geschummelt = Game.weiter.get("geschummelt", false)
+		_fahne = {"pos": spawn_point, "punkte": punkte}
 		Game.weiter = {}
 	respawn_point = spawn_point
 	if geheim:
@@ -872,7 +877,19 @@ func is_near_view(pos: Vector2, margin: float) -> bool:
 
 func set_checkpoint(pos: Vector2) -> void:
 	respawn_point = pos
+	_fahne = {"pos": pos, "punkte": punkte}
 	hud.toast("Checkpoint!")
+
+
+## Die Spielzeit ist um: Hier geht es beim nächsten Mal weiter. {} = Level geschafft, verloren oder noch keine Fahne erreicht
+func stand_zum_merken() -> Dictionary:
+	if completing or boss_done or (game_over and _vor_kampf.is_empty()):
+		return {}
+	var stand := _fahne if _vor_kampf.is_empty() else _vor_kampf
+	if stand.is_empty():
+		return {}
+	return {"pos": stand.pos, "punkte": stand.punkte, "zeit": _zeit, "verluste": _verluste,
+			"versuch": stand.get("versuch", _versuch), "geschummelt": schummel.geschummelt}
 
 
 func hit_enemies_above(block_center: Vector2) -> void:

@@ -187,6 +187,14 @@ Schwierigkeit um, **Y** (Tastatur: H) zeigt die Bestenliste, **B** bzw. Esc öff
 **Eltern-Trick:** Auf der Weltkarte **F9** drücken oder am Controller **LB + RB + Select** gleichzeitig.
 Dann sind alle Levels freigeschaltet.
 
+**Spielzeit:** Am Tag kann höchstens **25 Minuten** gespielt werden. Die kleine Uhr auf der Weltkarte und im Level zeigt, wie viel
+noch übrig ist; 5 Minuten und 1 Minute vor Schluss wird Bescheid gesagt. Danach schlafen alle vier Tiere ein, und das Spiel geht erst am
+nächsten Tag wieder. Verloren geht dabei nichts: Mitten im Level geht es beim nächsten Mal an der letzten Fahne weiter, und wer gerade
+ins Ziel gekommen ist, darf noch fertig jubeln. Gezählt wird für alle zusammen und auf jedem Gerät für sich. Pause zählt nicht.
+
+*Für Eltern:* `Sternenhuepfer.exe -- --spielzeit=40` erlaubt 40 Minuten, `--spielzeit=0` schaltet die Grenze ab
+(am einfachsten als eigene Verknüpfung). Der übliche Wert steht als `MINUTEN` in `scripts/spielzeit.gd`.
+
 Auf dem Fire TV kann auch die **Fernbedienung** mitspielen: Steuerkreuz ← → laufen, ↑ oder die Mitte springen,
 ↓ pupsen, Zurück = Pause.
 
@@ -436,6 +444,7 @@ godot --headless --path . --fixed-fps 60 --script res://tools/test_pups.gd      
 godot --headless --path . --fixed-fps 60 --script res://tools/test_bewohner.gd         # das Spielchen jedes Bewohners, Länge der Sprüche
 godot --headless --path . --fixed-fps 60 --script res://tools/test_mechanik.gd         # Taktsteine, Aufwind, Zapfen, Kugel, Sternmünzen, Scheinwand ...
 godot --headless --path . --fixed-fps 60 --script res://tools/test_nochmal.gd          # Kampfherzen und Game Over: weiter an der Fahne vor der Arena
+godot --headless --path . --fixed-fps 60 --script res://tools/test_spielzeit.gd        # 25 Minuten am Tag, Feierabend, am nächsten Tag an der Fahne weiter
 godot --headless --path . --fixed-fps 60 --script res://tools/test_levels.gd -- --level=1,2,3      # Computer-Spieler laufen Levels durch
 godot --headless --path . --fixed-fps 60 --script res://tools/test_schwierigkeit.gd -- --level=4 --stufe=1 --koennen=eltern
                                                                                         # wie schwer ist ein Endgegner? (kind, eltern, profi)
@@ -455,6 +464,7 @@ scenes/map.tscn         Titel + Weltkarte (Startszene)
 scenes/main.tscn        ein Level; alles Weitere wird im Code aufgebaut
 scripts/game.gd         Autoload: Welten/Levels, Leben, Münzen, Mitspieler, Spielstand
 scripts/sfx.gd          Autoload: Sound und Musik
+scripts/spielzeit.gd    höchstens 25 Minuten am Tag, das Bild zum Schluss steht in feierabend.gd
 scripts/main.gd         Level laden, Beitreten, Leben/Game Over, Checkpoints, Wunder-Zeit, Endgegner-Arena
 scripts/player.gd       Steuerung, Schwimmen, Formen (groß/mini/Blasenstab/Feder/Feuer), Unverwundbarkeit, Kleinkind-Modus
 scripts/player_visual.gd Aussehen der Spielfiguren: welche Bewegung wann läuft, Gags, Fluggeräte

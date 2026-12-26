@@ -59,6 +59,7 @@ var demo := false           # Computer-Spieler (Start mit "-- --demo")
 var direct_start := false   # gleich ins Level statt auf die Weltkarte
 
 var font: Font
+var spielzeit: Node         # wie lange heute noch gespielt werden darf
 
 ## Für den Hintergrund (wird von Level und Weltkarte gesetzt)
 var bg_theme := "wiese"
@@ -91,6 +92,9 @@ func _ready() -> void:
 		unlock_all()
 	if demo:
 		lives = 99
+	spielzeit = load("res://scripts/spielzeit.gd").new()   # erst hier: braucht selbst Game und Sfx
+	add_child(spielzeit)
+	map_cursor = spielzeit.offenes_level()
 	# Fertiges Spiel am PC gleich im Vollbild starten (im Editor nicht).
 	if not OS.has_feature("editor") and not demo and OS.get_name() in ["Windows", "Linux", "macOS"]:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
@@ -182,6 +186,14 @@ func goto_map() -> void:
 	get_tree().paused = false
 	main = null
 	get_tree().change_scene_to_file("res://scenes/map.tscn")
+
+
+## Spielzeit für heute ist um
+func feierabend() -> void:
+	get_tree().paused = false
+	Engine.time_scale = 1.0
+	main = null
+	get_tree().change_scene_to_file("res://scenes/feierabend.tscn")
 
 
 func level_won() -> void:

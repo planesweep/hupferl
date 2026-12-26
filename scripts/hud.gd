@@ -142,6 +142,7 @@ func _draw() -> void:
 		_bild(MUENZE, Vector2(44 + i * 34, 134), 38.0, Color.WHITE if da else Color(0.10, 0.07, 0.22, 0.45))
 		if da:
 			_bild(STERN, Vector2(44 + i * 34, 134), 21.0)
+	Game.spielzeit.male(self, Vector2(42, 176))
 	if not _abr.is_empty():
 		_male_abrechnung(font, vp)
 
