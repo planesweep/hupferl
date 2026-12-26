@@ -5,9 +5,17 @@ für **PC** und **Fire TV** (nur Fire-OS-Geräte, siehe unten). Gebaut mit **God
 
 ## Was drin ist
 
-- **26 Levels in 7 Welten** auf einer gemalten **Weltkarte**: Wiese, Schnee, **Wasser**, Wolken, Vulkan, **Drachenwelt** und
+- **27 lange Levels in 7 Welten** auf einer gemalten **Weltkarte**: Wiese, Schnee, **Wasser**, Wolken, Vulkan, **Drachenwelt** und
   das **Finale** im Tortenland. Die Figuren laufen den Weg entlang, was noch gesperrt ist, liegt unter Wattewolken.
   Der Fortschritt wird gespeichert.
+- **Jedes Level hat seine eigene Idee:** Riesentreppe, Maulwurfsgang, Baumwipfel-Brücken, Eisrutsche, Blasen-Fahrstühle,
+  Taktstein-Himmel, rollende Lavakugeln, eine stockdunkle Kristallhöhle, eine Rutsche aus Zuckerguss … Neues wird erst an einer
+  harmlosen Stelle gezeigt und dann kniffliger. Unterwegs gibt es:
+  - **Taktsteine**, die abwechselnd da und weg sind,
+  - **Aufwind**, der hochträgt (im Vulkan als Geysir und im Finale als Brause mit Pausen),
+  - **Hängezapfen**, die herunterfallen, wenn man drunter durchläuft, und **Riesenkugeln**, die losrollen,
+  - **Scheinwände**, durch die man einfach hindurchgehen kann, und Geburtstagskerzen, die man **auspupsen** muss.
+- **Drei Sternmünzen** liegen in jedem Level, gut versteckt oder schwer zu erreichen. Alle drei zusammen geben ein **Leben**. Die Weltkarte zeigt, welche noch fehlen.
 - **4 verschiedene Figuren**, damit Kinder sie sofort auseinanderhalten:
   **Leo** (Löwenbaby mit Mähne, rotes Halstuch), **Panti** (Pantherbaby mit gelben Augen, gelbes Halstuch),
   **Pandi** (Pandabär, grünes Halstuch) und **Wuffi** (Welpe mit Schlappohren, blaues Halstuch). Sie sehen aus wie
@@ -23,16 +31,29 @@ für **PC** und **Fire TV** (nur Fire-OS-Geräte, siehe unten). Gebaut mit **God
   Auch die Endgegner können es nicht halten: Wer ihnen beim Landen zuhört, weiß, wann sie schwindelig sind.
   - **Pupskissen:** draufhüpfen, PFFFT, und es geht hoch hinaus.
   - **Pupsbohne:** 15 Sekunden **Raketen-Pupse**. In der Luft bis zu 3x nochmal springen, wer unter der Wolke steht, wird umgeweht.
-- **Bewohner:** Hoppel der Hase und Mimi die Maus winken, geben Tipps und schenken Münzen.
+- **Bewohner:** In jeder Welt wohnt jemand Besonderes. Alle winken zurück (**Y**), trösten nach einem verlorenen Leben, geben Tipps,
+  schenken Münzen und zittern vor dem Endgegner. Und jeder hat sein eigenes Spielchen:
+  - **Buddel** der Maulwurf (Wiese) verschwindet im Erdhügel, taucht ein Stück weiter wieder auf und hat etwas gefunden.
+    Wer in den Hügel **pupst**, holt ihn hustend heraus und bekommt eine Pupsbohne.
+  - **Oma Yeti** (Schnee) strickt einen Schal, der immer länger wird. Kurz bei ihr stehen bleiben: Sie wärmt euch, und ihr seid **groß**.
+  - **Schildi** (Wasser) ist ein Schildkröten-**Taxi**: auf den Panzer stellen, losfahren, sie summt. Ein Pups ist der Turbo.
+  - **Wolle** das Wolkenschaf (Wolken) zählt mit, wenn ihr auf ihr hüpft. **Fünfmal** ohne Bodenberührung gibt ein **Leben**, dann schläft sie ein.
+  - **Löschi** der Feuerwehrfrosch (Vulkan) niest sein Lagerfeuer immer wieder an. **Auspupsen** gibt ein Feuer-Chili.
+  - **Ritter Igel** (Drachenwelt) hat vor nichts Angst, außer vor Gegnern. Besiegt einen in seiner Nähe, dann belohnt er euch.
+  - **Schweini** die Konditorin (Finale) wirft **Torten** in die Luft. Wer alle sechs fängt, bekommt ein **Herz**.
+
+  Hoppel der Hase und Mimi die Maus wohnen überall.
 - **Riesen:** In vielen Levels steht ein fast doppelt so großer Gegner. Er hält 3 Sprünge aus (bei Leicht 2), wird mit jedem Treffer
   schneller, pupst dabei und zerfällt zum Schluss in zwei kleine.
 - **Hüpf-Ketten:** Wer von einem Gegner zum nächsten hüpft, ohne den Boden zu berühren, bekommt Extra-Münzen, bei fünf ein Leben.
 - **Drachenflug (Level 6-4):** Hier wird geflogen! **Springen halten = steigen, loslassen = sinken.** Leo surft auf einer
   Wolke, Panti trägt Flügelschuhe, Pandi reitet auf einem Babydrachen und Wuffi saust mit Flügeln wie ein Superhund.
   Lava ist hier nur heiß am Po und kostet kein Leben.
-- **7 versteckte Ostereier:** In jeder Welt ist eins. Was wohl schlüpft? Auf der Weltkarte sieht man, welche schon gefunden
-  sind. Wer alle hat, bekommt eine Überraschung.
-- **Punkte und Bestenliste:** Münzen, Gegner, Endgegner und Ostereier bringen Punkte. Im Ziel kommen ein Zeit-Bonus und
+- **7 Geheimräume, Schummelcodes und versteckte Witze:** richtige Ostereier, wie in den großen Spielen. In jeder Welt steht
+  etwas im Weg herum, das ein bisschen zu groß ist und blinzelt. Davor stehen bleiben, warten, hüpfen! Was schon gefunden ist, zeigt
+  das **Geheimbuch** auf der Weltkarte (Menü mit **B**). Alle sieben gefunden: goldene Kronen für alle.
+  Alle Lösungen stehen unten bei [Geheimnisse](#geheimnisse-achtung-hier-wird-alles-verraten).
+- **Punkte und Bestenliste:** Münzen, Gegner und Endgegner bringen Punkte. Im Ziel kommen ein Zeit-Bonus und
   500 Punkte dazu, wenn niemand ein Leben verloren hat. Bei Normal zählt alles mal 1,5, bei Schwer mal 2.
   Ist der Endgegner einer Welt besiegt, werden die besten Ergebnisse aller Level dieser Welt zusammengezählt. Wer unter die
   besten fünf kommt, trägt seinen **Namen** ein (mit Controller, Fernbedienung oder Tastatur). Ansehen: auf der Weltkarte **Y**.
@@ -66,25 +87,31 @@ für **PC** und **Fire TV** (nur Fire-OS-Geräte, siehe unten). Gebaut mit **God
 - **Es wird immer düsterer:** Von Level zu Level wird der Himmel dunkler. Es kommen kahle Bäume, Fledermäuse,
   Fliegenpilze, Dornenbüsche und ein roter Mond dazu, und bei den Endgegnern blitzt und donnert es vor einer
   Burg im Hintergrund.
-- **7 Endgegner**, je einer am Ende jeder Welt, und jeder sieht böser aus als der vorige:
-  - **König Grumpel** springt auf euch zu. In der zweiten Hälfte rollen dabei **Bodenwellen** los, drüberspringen! Danach ist er kurz
-    schwindelig, das ist die Chance. Nach jedem Treffer bringt er sich mit einem Satz in Sicherheit.
-  - **Frost-Grumpel** hat Eisaugen, wirft Schneebälle und **rutscht** quer durch die Arena, bis er gegen die Wand knallt.
-  - **Krake Krakus** schwimmt herum, spritzt Tinte und ruht sich ab und zu am Boden aus.
-  - **Sturmvogel** hat rote Augen, fliegt oben, stürzt herab und ruht kurz am Boden. Ein **roter Kreis** zeigt vorher, wo er landet.
-    In der zweiten Hälfte stürzt er zweimal hintereinander.
-  - **Vulkan-König** hat Hörner und eine Flammenkrone. Er springt, schickt Feuerwellen los, wirft Feuerbälle und ruft Helfer.
-  - **Schattendrache** fliegt, speit Feuer, stürzt herab (roter Kreis!) und ruft Drachlinge.
-  - **Papa-Kopf** spuckt Feuer aus Mund und Augen und plumpst in den Boden.
-
-  Draufspringen macht 2 Schaden, eine Seifenblase 1 Schaden.
+- **7 Endgegner**, je einer am Ende jeder Welt, und jeder sieht böser aus als der vorige. Jeder Kampf hat **drei Phasen**: Nach jeder
+  bekommt der Endgegner einen Wutanfall und kann etwas Neues.
+  - **Draufspringen zählt nur im richtigen Moment:** wenn er **schwindelig** ist oder ausruht. Dann zeigt ein gelber Pfeil auf seinen Kopf.
+    Sonst macht es nur „Dong!“. Bei **Leicht** zählt jeder Sprung, im richtigen Moment aber mehr.
+  - **Kampfherzen** (drei, für jeden weiteren Mitspieler zwei mehr) stehen neben dem Lebensbalken. Sind sie weg, kostet das nur
+    **ein** Leben, und der Kampf beginnt sofort neu an der Fahne vor der Arena. So helfen auch 20 gesammelte Leben nicht beim Durchmogeln.
+    Auf Normal braucht man etwa 6 Versuche, auf Schwer etwa 10. Bei Leicht gibt es keine Kampfherzen, da bleibt der Endgegner angeschlagen.
+  - **Seifenblasen** gehen immer, vier davon sind so viel wie ein halber Sprung. **Pupsen**, während er ausholt, haut ihn einmal je Phase um.
+  - **König Grumpel** hüpft und rollt sich ein, später kommen der Dreisprung und die **Bumerang-Krone** dazu.
+  - **Frost-Grumpel** wirft Schneebälle, **rutscht** quer durch die Arena, prallt ab und lässt Eiszapfen regnen.
+  - **Krake Krakus** spritzt Tinte, zieht euch in den **Strudel** und rammt quer durchs Becken.
+  - **Sturmvogel** stürzt herab (ein **roter Kreis** zeigt, wo), saust im Tiefflug durch die Arena und macht **Sturmböen**.
+  - **Vulkan-König** hüpft, schickt Feuerwellen los und lässt **Feuersäulen** aus dem Boden schießen.
+  - **Schattendrache** speit Feuer dorthin, wo ihr hinrennt, legt einen **Feuerteppich**, schickt beim Landen Feuerwellen los, macht Feuersturm und ruft Drachlinge.
+  - **Papa-Kopf** spuckt Feuer, schießt aus den Augen, dreht **Feuerkringel**, täuscht an und spielt **Kuckuck**: Er verschwindet im Boden,
+    und der rote Kreis verfolgt euch.
+- **Jeder Endgegner hat seine eigene Musik.** Kurz vor der Arena klopft schon das Herz, dann brüllt er los. In jeder Phase kommt eine
+  Schicht dazu, die Musik wird voller und lauter. Am dicksten trägt der Papa-Kopf auf. Wer gewinnt, bekommt eine Fanfare.
 - **Gegenstände** aus den Blöcken:
 
   | | Name | Wirkung |
   |---|---|---|
   | 🍓 | **Riesenbeere** | Figur wird **groß**, hält einen Treffer aus und zerschlägt Ziegel |
   | 🫐 | **Mini-Beere** | Figur wird **winzig** und springt superhoch (für geheime Plattformen) |
-  | 🫧 | **Blasenstab** | Mit der Lauf-Taste **Seifenblasen** schießen, die Gegner einfangen. Platzt die Blase, gibt es Münzen. |
+  | 🫧 | **Blasenstab** | Mit der Lauf-Taste **Seifenblasen** schießen, die Gegner einfangen. Platzt die Blase, gibt es Münzen. In der Schneewelt sind es **Schneebälle**: Der Gegner steckt in einer Schneekugel, kullert davon und haut andere um. |
   | ❤️ | **Herz** | **Extraleben** |
   | 🪶 | **Flug-Feder** (Wolkenwelt) | Flügel! In der Luft **bis zu 3x nochmal springen**, Springen halten = **gleiten** |
   | 🐚 | **Glitzermuschel** (Wasserwelt) | **10 Sekunden unverwundbar**, wer Gegner berührt, besiegt sie |
@@ -94,12 +121,13 @@ für **PC** und **Fire TV** (nur Fire-OS-Geräte, siehe unten). Gebaut mit **God
 - **Leben:** Das Team hat gemeinsame Herzen (Start: 5, bei Leicht 9, bei Schwer 3). **100 Münzen = 1 Leben.**
   - Wer **groß** ist oder **Blasenstab, Flug-Feder oder Feuer-Chili** hat, wird bei einem Treffer nur wieder normal.
   - Wer **normal** oder **mini** ist, verliert ein Leben und schwebt in einer Blase zu den anderen.
-  - Sind die Leben aufgebraucht, kommt **Game Over**: Das Level startet neu, wieder mit vollen Leben.
+  - Sind die Leben aufgebraucht, kommt **Game Over**: Das Level startet neu, wieder mit vollen Leben. Hat euch der Endgegner erwischt,
+    geht es gleich an der letzten Fahne vor seiner Arena weiter.
 - **Bis zu 4 Spieler:** Jeder drückt einfach **A** auf seinem Controller und ist dabei, auch mitten im Level.
 - **Kleinkind-Modus** (pro Spieler): unverwundbar, **verliert nie ein Leben**, jede Taste springt, höherer Sprung.
   Wer runterfällt, landet sofort wieder auf sicherem Boden. Erkennbar am goldenen Stern über dem Kopf.
 - **Zauberstern** ✨: Er startet die **Wunder-Zeit**. Der Himmel wird bunt, alle springen doppelt so hoch,
-  und es regnet Münzen.
+  12 Sekunden lang regnet es Münzen. Ganz oben hängen Münzbögen, an die man sonst kaum herankommt.
 - **8 Gegnerarten:** Grumpel (läuft), Flatterling (fliegt), **Stachel-Grumpel** (nicht draufspringen, sondern
   Seifenblasen oder Feuer nehmen!), **Hopsi** (hüpft auf euch zu), **Blubbi** (Fisch), **Qualle** (brennt, also auch
   nicht draufspringen), **Seeigel** (bewegt sich nicht, nur Feuer oder Glitzermuschel helfen) und **Drachling**
@@ -121,7 +149,7 @@ für **PC** und **Fire TV** (nur Fire-OS-Geräte, siehe unten). Gebaut mit **God
   und mehrere Checkpoints in jedem Level
 - **Effekte passend zur Welt:** Grashalme, Pulverschnee, Bläschen, Funken oder Zuckerstreusel beim Laufen und Landen, Glitzer
   bei Münzen, Regenbogen-Schatten im Sternenmodus und Feuerwerk im Ziel
-- 9 Musikstücke und über 30 Soundeffekte. Alle Figuren kommen aus dem eigenen Figuren-Studio (`tools/studio`), das sie aus
+- 7 Musikstücke für die Welten, dazu für jeden Endgegner ein eigenes in drei Schichten, und über 40 Geräusche. Alle Figuren kommen aus dem eigenen Figuren-Studio (`tools/studio`), das sie aus
   Formeln berechnet: ohne fremde Bilder und scharf bis 4K.
 
 ## Am PC starten
@@ -203,7 +231,7 @@ Android-Symbol. Ein Klick darauf startet das Spiel direkt auf dem Fernseher (*Re
 
 ## Eigene Levels bauen (Level-Werkstatt)
 
-Die Levels sind ganz normale **Textdateien** in `levels/` (`level_01.txt` bis `level_26.txt`). Welche Datei
+Die Levels sind ganz normale **Textdateien** in `levels/` (`level_01.txt` bis `level_27.txt`). Welche Datei
 in welcher Welt vorkommt, steht in `scripts/game.gd` bei `WORLDS`. Jedes Zeichen ist ein Block:
 
 ```
@@ -216,15 +244,21 @@ E  Grumpel         V  Flatterling     X  Stachel-Grumpel   J  Hopsi
 F  Blubbi (Fisch)  Q  Qualle          A  Seeigel           D  Drachling
 N  Feuermolch      O  Schneemann      P  Echo-Pinguin      T  Kanone (Feuerspeier in Vulkan/Drache)
 c  Grummelwolke    i  Biene Summsi    j  Riese (je Welt ein anderer, siehe RIESEN in main.gd)
-k  freundlicher Bewohner (Hase und Maus im Wechsel)
+k  Bewohner (der erste im Level ist der Besondere dieser Welt, danach Hoppel und Mimi; rechts und links
+   4 Blöcke ebenen Boden lassen, bei Schildi 10 Blöcke freies Wasser)
 p  Pupskissen      xx / xxx  Wackelbrett    q  Mitte eines Karussells (rundherum 4 Blöcke Platz lassen)
 >  <  Wasserströmung nach rechts / links
+1  2  Taktsteine: die 1er sind da, wenn die 2er weg sind, und umgekehrt (gleiche nebeneinander = ein Brett)
+!  Aufwind (unterste Kachel hinschreiben, trägt 8 Blöcke hoch oder bis zur Decke; in Vulkan und Finale mit Pausen)
+v  Hängezapfen (direkt unter Decke, Brett oder Block)      @  Riesenkugel, rollt los, wenn jemand kommt
+%  Scheinwand (sieht aus wie Boden, man kann hindurch)     +  Sternmünze (drei je Level)
+|  Geburtstagskerze (auspupsen)       &  Papas Porträt, die Augen schauen euch nach
 ^  Sprungfeder     *  Zauberstern     C  Checkpoint        Z  Ziel     S  Start
 ~  Plattform fährt 4 Blöcke nach rechts und zurück
 I  Aufzug fährt 4 Blöcke nach oben und zurück
 K  Endgegner (welcher: "; boss=1" König Grumpel, 2 Frost-Grumpel, 3 Sturmvogel, 4 Vulkan-König, 5 Krake,
    6 Schattendrache, 7 Papa-Kopf)
-b  Busch           f  Blume           e  verstecktes Osterei (eins je Welt)
+b  Busch           f  Blume           d  Eingang zum Geheimraum (höchstens einer je Level)
 ```
 
 Faustregeln, damit es schaffbar bleibt:
@@ -235,9 +269,75 @@ Faustregeln, damit es schaffbar bleibt:
 - Alle Zeilen gleich lang lassen und die `;`-Zeilen oben behalten
   (`name`, `thema` = wiese/schnee/wasser/wolken/vulkan/drache/finale, `musik` = music_1 bis music_7).
   Optional: `; unterwasser=1` (Schwimm-Level), `; fliegen=1` (Flug-Level), `; stimmung=0.0` bis `1.0` (hell bis düster) und
-  `; feuersturm=1` (Feuerbälle fliegen durchs Level, Lava spuckt Feuer)
+  `; feuersturm=1` (Feuerbälle fliegen durchs Level, Lava spuckt Feuer), `; glatt=1` (alles ist spiegelglatt) und
+  `; dunkel=0.9` (nur rund um Figuren, Fahnen und Lichter ist es hell)
 
-**Neues Level:** eine Datei kopieren, z. B. als `level_27.txt`, und in `scripts/game.gd` bei `WORLDS` eintragen.
+**Passt alles?** Das sagen zwei Werkzeuge (sie brauchen Python):
+
+```bash
+python tools/pruefe_level.py levels/level_03.txt        # Aufbau, Abstände der Checkpoints, ist alles erreichbar?
+python tools/wege_plan.py levels/level_03.txt plan.json  # sucht den besten Weg und findet Sackgassen
+godot --headless --path . --fixed-fps 60 --script res://tools/test_wege.gd -- --level=3 --plan=plan.json   # läuft ihn wirklich
+```
+
+**Geheimräume:** Zu jeder Welt gehört ein Raum `levels/geheim_<thema>.txt`, gebaut mit denselben Zeichen. Zusätzlich gibt es `1` bis `9`
+für die Plätze der Requisiten (was dort steht, weiß `scripts/geheim/raum_<thema>.gd`), und das `d` ist hier der Ausgang. Oben dürfen
+`; zoom=0.85` (Abstand der Kamera) und `; decke=3` (so viele Reihen Decke) stehen. Betreten kann man ihn in jedem Level dieser Welt, in dem ein `d` auf dem
+Boden steht. Der Raum hängt unsichtbar rechts hinter dem Level, das Level selbst ändert sich nicht.
+
+**Neues Level:** eine Datei kopieren, z. B. als `level_28.txt`, und in `scripts/game.gd` bei `WORLDS` eintragen. Auf der Karte braucht es einen Punkt in `scripts/karte_weg.gd`,
+danach `tools/studio/karte.gd` laufen lassen.
+
+## Geheimnisse (Achtung, hier wird alles verraten!)
+
+### Die sieben Geheimräume
+
+Der Eingang ist getarnt: ein Busch (unter Wasser eine Koralle, in der Drachenwelt Kristalle, im Finale ein Lolli), der etwas zu groß ist und ab und zu blinzelt. Bleibt jemand kurz
+davor stehen, ploppt eine Tür auf. Jetzt **springen oder nach oben drücken**, dann kommen alle mit. Im Raum steht die Uhr still, und es gibt nichts,
+was ein Leben kostet. Hinaus geht es durch die Tür „Zurück“ oder einfach links gegen die Wand laufen. Beim ersten Fund gibt es 20 Münzen, für den Witz jedes Raums noch einmal 20.
+
+| Welt | Raum | Was man tun kann |
+|---|---|---|
+| Wiese | Die Höhle des alten Hasen | „Es ist gefährlich, allein zu gehen!“ Bohne vom Sockel nehmen, dann pupsen alle zusammen (innerhalb von 2 Sekunden) am Stein mit dem Schwert: **Excalibürste!** |
+| Schnee | Freibad Nordpol | Dreimal auf die Sonnencreme hüpfen, dann auf den Sommer-Knopf steigen: Die Sonne geht auf, es regnet Eis. Ohne Creme sagt der Schneemann „HALT!“ |
+| Wasser | Die falsche Ananas | An der Ananas klingeln (davor stehen und springen), es gibt fünf Antworten. Der kleine Clownfisch sucht sein Kind: das U-Boot am Popo berühren |
+| Wolken | Luftschloss Grumpel | Luftballons platzen lassen, bis Opas Haus landet, dann davor pupsen: Abflug mit Pups-Ballons |
+| Vulkan | Der Tempel vom Schatz | Den Ring vom Sockel nehmen und LAUFEN, die Kugel rollt! Zum Tor zurück, den Hut nicht vergessen (man darf ihn bis zum Ende des Levels tragen) |
+| Drache | Der Drachen-Automat | Am Automaten springen (kostet eine Münze): Alles wird eckig und piepst. Ganz rechts wartet die Prinzessin |
+| Finale | Papas Werkstatt | Kuchen aufessen, am Lichtschalter ziehen (dreimal), den roten Knopf NICHT viermal drücken, die Tasse treten, auf den Bildschirm schauen |
+
+### Schummelcodes
+
+Auf der Weltkarte das Wort einfach eintippen. Nochmal tippen schaltet es wieder aus. Oder der Klassiker, auf der Weltkarte und im Pausenmenü:
+**hoch, hoch, runter, runter, links, rechts, links, rechts, B, A** (Tastatur: Pfeiltasten, dann B und A; Fire-TV-Fernbedienung: am Ende
+zweimal OK). Dann erscheint **Papas Schummelzettel** zum An- und Ausschalten, er steht danach auch im Menü.
+
+| Wort | Wirkung | Bestenliste |
+|---|---|---|
+| DICKKOPF | alle haben riesige Köpfe | zählt |
+| DISCO | Discokugel, Scheinwerfer, alle Gegner tanzen im Takt | zählt |
+| PUPS | wer hüpft, der pupst, auch die Gegner | zählt |
+| BUNT | Regenbogen-Schweif | zählt |
+| MOND | Hüpfen wie auf dem Mond | zählt nicht |
+| ZWERG | alle sind winzig | zählt nicht |
+| LEBEN | 30 Leben | zählt nicht, bis das Spiel beendet wird |
+
+Schummeln gilt, bis das Spiel beendet wird, und steht nie im Spielstand. Neue Codes: eine Zeile in `scripts/schummeln.gd`, die Wirkung in `scripts/schummel_effekte.gd`.
+
+### Versteckte Witze
+
+- **Falsche Richtung:** am Anfang eines Levels stur nach links gegen den Rand laufen (nach 9 Sekunden gibt es etwas)
+- **Einschlafen:** 22 Sekunden still stehen
+- **Pups-Duett, -Trio, -Orchester:** zu zweit, dritt oder viert gleichzeitig pupsen
+- **Fenster auf:** jemand pupst zwölfmal in einem Level
+- **42 Münzen** und **99 Münzen**
+- **Dreimal, fünfmal, achtmal** in dasselbe Loch fallen
+- **Synchronspringen:** alle Mitspieler springen viermal hintereinander genau gleichzeitig
+- **Haltungsnote:** ganz oben an die Zielfahne springen
+- **Über 9000 Punkte** in einem Level
+- **Pause** zum 5., 10., 15. und 20. Mal
+- **Weltkarte:** 15 Sekunden nichts drücken
+- **Kalender:** Nikolaus und Weihnachten (6., 24. bis 26. Dezember), Silvester und Neujahr, 1. April, und nach 22 Uhr spielen
 
 ## Figuren-Studio
 
@@ -246,7 +346,7 @@ Farbe oder Bewegung ändert, rechnet den Bogen neu:
 
 ```bash
 godot --path . --script res://tools/studio/studio.gd -- --figur=leo             # leo, panti, pandi, wuffi
-godot --path . --script res://tools/studio/studio.gd -- --figur=bewohner_hase --zelle=320    # oder bewohner_maus
+godot --path . --script res://tools/studio/studio.gd -- --figur=bewohner_hase         # Bewohner: BEWOHNER_NAMEN in figur_anim.gd, dazu bewohner_dinge
 godot --path . --script res://tools/studio/boss_studio.gd -- --figur=papa       # Endgegner und Zubehör (Namen in figur_anim.gd)
 godot --headless --path . --script res://tools/studio/portraits.gd              # Porträts für Karte und Lebensbalken
 godot --headless --path . --script res://tools/studio/klein.gd                  # danach: halb so große Bögen für Fire TV
@@ -258,6 +358,8 @@ godot --path . --script res://tools/studio/gegner_studio.gd -- --art=alle       
 |---|---|
 | Form und Farbe der vier Figuren | `tools/studio/held.gdshaderinc` |
 | Bewegungen der Figuren | `tools/studio/rig.gd` |
+| Bewohner: Helme, Kleider, Schild | `tools/studio/bewohner_teile.gdshaderinc` |
+| Schildkröte, Wolkenschaf, Torten und Erdhügel | `tools/studio/bewohner_schildi.gdshaderinc`, `bewohner_wolle`, `bewohner_dinge`, Bewegung in `bewohner_rig.gd` |
 | Endgegner | `tools/studio/boss_*.gdshaderinc`, `boss_rig.gd` |
 | Aufteilung der Bögen, Tempo | `scripts/figur_anim.gd` |
 | Umdrehen (Blickwinkel je Bild) | `scripts/drehung.gd` |
@@ -301,7 +403,9 @@ Hintergrund). Mehr dazu in `art/LIESMICH.txt`.
 | Lebenspunkte der Endgegner | `CONFIG` in `scripts/boss.gd` |
 | Tempo und Verschnaufpausen der Endgegner | `boss_tempo()`, `boss_pause()` in `scripts/game.gd` |
 | Pupse | `PUPS_ZEIT`, `PUPS_JUMP`, `KISSEN_JUMP` in `scripts/player.gd`, Geräusche mit `python tools/pups.py` |
-| Was die Bewohner sagen | `SPRUECHE` in `scripts/bewohner.gd` |
+| Was die Bewohner sagen | `scripts/bewohner_texte.gd`, höchstens 62 Zeichen je Spruch |
+| Wer wo wohnt | `BESONDERE` in `scripts/bewohner.gd` |
+| Geräusche der Bewohner | WAV-Dateien in `sounds/bewohner/`, gerechnet mit `python tools/bewohner_toene.py` |
 | Dauer der Wunder-Zeit | `WONDER_DURATION` in `scripts/main.gd` |
 | Farben der Welten | `scripts/themes.gd` |
 | Aussehen der Figuren | siehe Figuren-Studio |
@@ -324,13 +428,18 @@ godot --path . -- --leicht               # leichte Grafik wie auf dem Fire TV au
 
 # Prüfungen (APPDATA vorher auf einen leeren Ordner setzen, dann bleibt der eigene Spielstand unberührt)
 godot --headless --path . --script res://tools/test_bestenliste.gd
-godot --headless --path . --fixed-fps 60 --script res://tools/test_endgegner.gd -- 4     # Level 4, 8, 12, 16, 20, 25, 26
+godot --headless --path . --fixed-fps 60 --script res://tools/test_endgegner.gd -- 4     # Level 4, 8, 12, 16, 20, 25, 27
+godot --headless --path . --fixed-fps 60 --script res://tools/test_geheim.gd -- --nur=wiese  # Geheimraum einer Welt; --nur=rest: Codes, Witze, Spielstand
 godot --headless --path . --script res://tools/test_karte.gd                            # jedes Level auf der Karte erreichbar?
 godot --headless --path . --fixed-fps 60 --script res://tools/test_mitspieler.gd       # zwei Controller und Tastatur steigen ein und steuern
 godot --headless --path . --fixed-fps 60 --script res://tools/test_pups.gd             # Umdrehen, Pupsen, Kissen, Bohne, Bewohner, Riese
+godot --headless --path . --fixed-fps 60 --script res://tools/test_bewohner.gd         # das Spielchen jedes Bewohners, Länge der Sprüche
+godot --headless --path . --fixed-fps 60 --script res://tools/test_mechanik.gd         # Taktsteine, Aufwind, Zapfen, Kugel, Sternmünzen, Scheinwand ...
+godot --headless --path . --fixed-fps 60 --script res://tools/test_nochmal.gd          # Kampfherzen und Game Over: weiter an der Fahne vor der Arena
 godot --headless --path . --fixed-fps 60 --script res://tools/test_levels.gd -- --level=1,2,3      # Computer-Spieler laufen Levels durch
-godot --headless --path . --fixed-fps 60 --script res://tools/test_schwierigkeit.gd -- --level=4 --stufe=1 --spieler=2 --wild
-                                                                                        # wie schwer ist ein Endgegner wirklich?
+godot --headless --path . --fixed-fps 60 --script res://tools/test_schwierigkeit.gd -- --level=4 --stufe=1 --koennen=eltern
+                                                                                        # wie schwer ist ein Endgegner? (kind, eltern, profi)
+python tools/musik.py 7                  # Musik des Papa-Kopfs neu rechnen (Noten stehen oben in der Datei), danach tools/musik_pruefen.py
 tools/shot.sh 5 3,8 bild --bots          # Bilder aus dem laufenden Level 5, Schalter stehen oben in tools/shot.gd
 
 # Headless exportieren (z. B. in Jenkins); Export-Vorlagen müssen installiert sein
@@ -352,14 +461,21 @@ scripts/player_visual.gd Aussehen der Spielfiguren: welche Bewegung wann läuft,
 scripts/figur_anim.gd   Aufteilung der Bilderbögen
 scripts/map.gd          Titel und Weltkarte, Weg in karte_weg.gd, Meer und Nebel in shaders/karte
 scripts/effekte.gd      Staub, Glitzer, Ringe, Sterne, Feuerwerk
-scripts/osterei.gd      versteckte Ostereier
+scripts/geheim/         Geheimräume: geheimraum.gd (Eingang, Reise, Merken), tuer.gd, taster.gd, raum.gd und je Welt raum_<thema>.gd
+scripts/geheimbuch.gd   die sieben Fundstücke auf der Weltkarte
+scripts/schummeln.gd    Schummelcodes (Tabelle, Eingabe, Schummelzettel), ihre Wirkung in schummel_effekte.gd
+scripts/witze.gd        kleine versteckte Witze
+tools/chip_toene.py     erzeugt die Piepser für den Drachen-Automaten (sounds/geheim)
 scripts/bestenliste.gd  Bestenliste je Welt und Namenseingabe
 scripts/enemy.gd        alle Gegner (Grumpel, Hopsi, Feuermolch, Schneemann, Pinguin, Kanone, Wolke, Biene ...)
 scripts/fire_storm.gd   Feuersturm: Warnschild, fliegende Feuerbälle, Feuer aus der Lava
-scripts/boss.gd         die 7 Endgegner, ihre Bodenwellen in boss_welle.gd
+scripts/boss.gd         die 7 Endgegner: Leben, Phasen, Treffer, Aussehen. Was sie tun, steht in boss_hirn*.gd,
+                        Bodenwellen, Säulen und Krone in boss_welle.gd, boss_schlag.gd, boss_krone.gd
+scripts/taktstein.gd    Taktsteine, dazu aufwind.gd, zapfen.gd, rollkugel.gd, scheinwand.gd, dunkelheit.gd, kerze.gd, papabild.gd
+scripts/sternmuenze.gd  die drei Sternmünzen je Level
 scripts/drehung.gd      Umdrehen über gerechnete Bilder statt Umklappen
 scripts/pups.gd         Stinkwolken und wer sie riecht, dazu pupskissen.gd
-scripts/bewohner.gd     Hase und Maus
+scripts/bewohner.gd     Hoppel, Mimi und alles, was jeder Bewohner kann; die Besonderen in bewohner_buddel.gd, _yeti, _schildi, _wolle, _frosch, _igel, _schweini
 scripts/wackelbrett.gd  Bretter, die herunterfallen
 scripts/papa_cameo.gd   Papas drei Auftritte
 scripts/fireball.gd     Feuerbälle vom Feuer-Chili

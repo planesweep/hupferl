@@ -136,7 +136,7 @@ func _los() -> void:
 			var hp := Vector2i(clampi(int(xz.x), 0, int(GRUND.x) - 1), clampi(int(xz.y), 0, int(GRUND.y) - 1))
 			var f := d.get_pixelv(Vector2i(Vector2(hp) / TEIL).min(d.get_size() - Vector2i.ONE))
 			var ku := hoehe.get_pixelv(hp).b - 64.0
-			klein.set_pixel(x, y, Color(f.g / 25.0 if f.r < 390.0 else 1.0, clampf(0.5 + ku / 160.0, 0.0, 1.0), clampf(f.r / 160.0, 0.0, 1.0)))
+			klein.set_pixel(x, y, Color(f.g / 26.0 if f.r < 390.0 else 1.0, clampf(0.5 + ku / 160.0, 0.0, 1.0), clampf(f.r / 160.0, 0.0, 1.0)))
 	klein.save_png("res://art/karte/karte_daten.png")
 	print("[karte] fertig nach %.1f s" % ((Time.get_ticks_msec() - t0) / 1000.0))
 	quit()

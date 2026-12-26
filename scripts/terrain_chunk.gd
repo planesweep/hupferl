@@ -79,10 +79,13 @@ func _rechne_vor() -> void:
 
 ## Sichtbare Belegung: außerhalb des Levels geht der Boden links, rechts und unten einfach weiter,
 ## oben nur dort, wo die oberste Zeile Boden ist (Decken und hängende Säulen in Flug-Levels).
-static func _zeichen(m: Node, x: int, y: int) -> String:
+## scheinwand = true: Scheinwände gelten als Boden (siehe scripts/scheinwand.gd)
+static func _zeichen(m: Node, x: int, y: int, scheinwand: bool = false) -> String:
 	x = clampi(x, 0, m.cols - 1)
 	if y < 0:
 		return "#" if m.cell(x, 0) == "#" else "."
+	if scheinwand and m.schein.has(Vector2i(x, y)):
+		return "#"
 	return m.cell(x, mini(y, m.rows - 1))
 
 
@@ -93,7 +96,7 @@ static func _schattierer(thema: String) -> Shader:
 	return SCHATTIERER_ERSATZ
 
 
-static func _baue_material(m: Node) -> ShaderMaterial:
+static func _baue_material(m: Node, scheinwand: bool = false) -> ShaderMaterial:
 	var pal: Dictionary = m.palette()
 	var breite: int = m.cols + 2 * RAND
 	var hoehe: int = m.rows + 2 * RAND
@@ -103,7 +106,7 @@ static func _baue_material(m: Node) -> ShaderMaterial:
 	brett.resize(breite * hoehe)
 	for ty in hoehe:
 		for tx in breite:
-			var z := _zeichen(m, tx - RAND, ty - RAND)
+			var z := _zeichen(m, tx - RAND, ty - RAND, scheinwand)
 			boden[ty * breite + tx] = 1 if z == "#" else 0
 			brett[ty * breite + tx] = 1 if z == "=" else 0
 

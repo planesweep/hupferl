@@ -1,6 +1,6 @@
 extends Node
 ## Werkzeug: startet ein Level mit Computer-Spielern, speichert Bilder und misst die Bildzeit.
-## Aufruf über tools/shot.sh. Argumente nach "--": --level=N --at=4,10 --shot=pfad [--steh] [--bots] [--form=feder,feuer] [--boss] [--ei] [--kronen] [--ruf=winken|aua|platt|gag|tanzen] [--ziel] [--liste] [--eingabe] [--menue] [--karte] [--frei=7]
+## Aufruf über tools/shot.sh. Argumente nach "--": --level=N --at=4,10 --shot=pfad [--steh] [--bots] [--form=feder,feuer] [--boss] [--kronen] [--ruf=winken|aua|platt|gag|tanzen] [--ziel] [--liste] [--eingabe] [--menue] [--karte] [--frei=7]
 
 var _times: Array[float] = []
 var _out := ""
@@ -10,7 +10,6 @@ var _ms: Array[float] = []
 var _groesse := Vector2i.ZERO
 var _zum_boss := false
 var _menue := false
-var _ei := false
 var _ziel := false
 var _liste := ""
 var _ruf := ""
@@ -40,11 +39,9 @@ func _ready() -> void:
 			_ziel = true
 		elif a == "--liste" or a == "--eingabe":
 			_liste = a.substr(2)
-		elif a == "--ei":
-			_ei = true
 		elif a == "--kronen":
 			for w in Game.WORLDS:
-				Game.eier[w.theme] = true
+				Game.geheimnisse[w.theme] = true
 		elif a == "--menue":
 			_menue = true
 		elif a == "--boss":
@@ -133,12 +130,6 @@ func _process(delta: float) -> void:
 		for i in Game.main.players.size():
 			Game.main.players[i].set_form(_formen[i % _formen.size()], false)
 		_formen = []
-	if _ei and _t > 0.5 and Game.main and not Game.main.players.is_empty():
-		_ei = false
-		for k in Game.main.world.get_children():
-			if k.get_script() and k.get_script().resource_path.ends_with("osterei.gd"):
-				Game.main.players[0].global_position = k.global_position + Vector2(20, -2)
-				Game.main.camera.snap_to(k.global_position)
 	if _ruf != "" and Game.main and Game.main.players.size() == 4 and _t > _times[0] - 0.35:
 		# alle vier zeigen dieselbe Bewegung, etwas auseinander gestellt
 		var k := 0

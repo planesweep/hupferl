@@ -8,6 +8,10 @@ const Effekte := preload("res://scripts/effekte.gd")
 const Weg := preload("res://scripts/karte_weg.gd")
 const MenuScript := preload("res://scripts/menu.gd")
 const ListeScript := preload("res://scripts/bestenliste.gd")
+const Geheimbuch := preload("res://scripts/geheimbuch.gd")
+const Schummeln := preload("res://scripts/schummeln.gd")
+const SchummelEffekte := preload("res://scripts/schummel_effekte.gd")
+const Witze := preload("res://scripts/witze.gd")
 
 const FigurAnim := preload("res://scripts/figur_anim.gd")
 const Figur := preload("res://scripts/figur.gd")
@@ -22,7 +26,6 @@ const RAND := preload("res://art/figuren/zubehoer_knopfrand.png")
 const STERN := preload("res://art/figuren/zubehoer_stern.png")
 const HERZ := preload("res://art/figuren/zubehoer_herz.png")
 const MUENZE := preload("res://art/figuren/zubehoer_muenze.png")
-const EI := preload("res://art/figuren/zubehoer_ei.png")
 const PORTRAITS := preload("res://art/figuren/portraits.png")
 
 ## Porträt des Endgegners je Welt (Spalte in portraits.png)
@@ -38,6 +41,8 @@ var _frei := -1.0                         # bis hierhin ist der Nebel schon vers
 var sel := 0
 var menu: Control
 var liste: Control
+var buch: Control
+var _ruhe := 0.0                          # so lange hat niemand etwas gedrückt
 var _t := 0.0
 var _stick_ready := true
 var _toast := ""
@@ -83,6 +88,8 @@ func _ready() -> void:
 	ml.add_child(menu)
 	liste = ListeScript.new()
 	ml.add_child(liste)
+	buch = Geheimbuch.new()
+	ml.add_child(buch)
 	sel = Game.map_cursor if Game.map_cursor >= 0 else Game.unlocked - 1
 	sel = clampi(sel, 0, Game.unlocked - 1)
 	Sfx.play_music("music_map")
@@ -90,6 +97,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	_ruhe += delta
 	_toast_t = maxf(0.0, _toast_t - delta)
 	if _land:
 		# neu freigeschaltet: der Nebel zieht langsam weiter
@@ -103,7 +111,16 @@ func _process(delta: float) -> void:
 # ---------------------------------------------------------------- Eingabe
 
 func _input(event: InputEvent) -> void:
-	if menu == null or menu.visible or liste.visible:
+	if menu == null or menu.visible or liste.visible or buch.visible:
+		return
+	if not event is InputEventJoypadMotion or absf(event.axis_value) > 0.35:
+		_ruhe = 0.0
+	var code := Schummeln.eingabe(event, true)
+	if code == "zettel":
+		Schummeln.zettel(menu)
+	elif Schummeln.TABELLE.has(code):
+		_show_toast(Schummeln.schalte(code))
+	if code != "":
 		return
 	var dx := 0
 	var dy := 0
@@ -160,6 +177,8 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and menu:
 		if liste.visible:
 			liste.visible = false
+		elif buch.visible:
+			buch.visible = false
 		elif menu.visible:
 			menu.cancel()
 		else:
@@ -200,7 +219,8 @@ func _gehe(richtung: Vector2) -> void:
 
 
 func _ask_quit(auswahl: int = 0) -> void:
-	menu.open_menu("Menü", ["Weiter spielen", "Schwierigkeit: " + Game.STUFEN[Game.schwierigkeit], "Spiel beenden"], _on_quit_choice, true,
+	menu.open_menu("Menü", ["Weiter spielen", "Schwierigkeit: " + Game.STUFEN[Game.schwierigkeit],
+			"Geheimbuch: %d von %d" % [Game.geheimnisse.size(), Game.WORLDS.size()], "Spiel beenden"] + (["Schummelzettel"] if Schummeln.bekannt else []), _on_quit_choice, true,
 			[Game.STUFEN_TEXT[Game.schwierigkeit]])
 	menu.sel = auswahl
 
@@ -210,7 +230,9 @@ func _on_quit_choice(i: int) -> void:
 		1:
 			Game.naechste_stufe()
 			_ask_quit(1)
-		2: get_tree().quit()
+		2: buch.zeige()
+		3: get_tree().quit()
+		4: Schummeln.zettel(menu)
 
 
 func _unlock_all() -> void:
@@ -299,6 +321,9 @@ func _draw() -> void:
 	_bild(MUENZE, Vector2(158, 41), 50.0)
 	Fx.text(self, font, Vector2(182, 52), "× %d" % Game.coins, 30, Color.WHITE)
 
+	if Schummeln.macht_leichter() or not Schummeln.an.is_empty():
+		Fx.text(self, font, Vector2(24, 92), "Geschummelt: " + Schummeln.aktive_namen(), 19, Color("ffb3dc"), HORIZONTAL_ALIGNMENT_LEFT, -1, 6)
+
 	# Trittsteine auf dem Weg
 	for i in Game.levels.size() - 1:
 		_weg(i, i + 1 < Game.unlocked)
@@ -339,6 +364,16 @@ func _draw() -> void:
 	if info.boss:
 		title += "  –  Endgegner!"
 	Fx.text(self, font, Vector2(pr.position.x, pr.position.y + 44), title, 34, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 0)
+	# die drei Sternmünzen dieses Levels: Schildchen auf dem oberen Rand, damit lange Namen Platz haben
+	var fach := StyleBoxFlat.new()
+	fach.bg_color = Color("2b2160")
+	fach.border_color = Color("ffd23b")
+	fach.set_border_width_all(3)
+	fach.set_corner_radius_all(19)
+	fach.corner_detail = 12
+	draw_style_box(fach, Rect2(pr.end.x - 148.0, pr.position.y - 26.0, 118.0, 38.0))
+	for k in 3:
+		_sternmuenze(Vector2(pr.end.x - 122.0 + k * 33.0, pr.position.y - 7.0), 29.0, Game.hat_sternmuenze(sel, k))
 	var blink := 0.82 + 0.18 * sin(_t * 4.0)
 	Fx.text(self, font, Vector2(pr.position.x, pr.position.y + 78), "A = Los geht's!     Y = Bestenliste     X = Schwierigkeit     B = Menü", 22,
 			Color(1, 0.85, 0.3, blink), HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 0)
@@ -356,9 +391,19 @@ func _draw() -> void:
 		Fx.text(self, font, Vector2(0, vp.y - 119), _toast, 26, Color(1, 1, 1, sicht), HORIZONTAL_ALIGNMENT_CENTER, vp.x, 0)
 
 
+## Gefunden: goldene Münze mit Stern. Noch nicht: nur ein Umriss
+func _sternmuenze(p: Vector2, groesse: float, da: bool) -> void:
+	if da:
+		_bild(MUENZE, p, groesse * 1.12)
+		_bild(STERN, p, groesse * 0.62)
+	else:
+		draw_circle(p, groesse * 0.42, Color(0.10, 0.06, 0.26, 0.55), true, -1.0, true)
+		draw_arc(p, groesse * 0.42, 0.0, TAU, 24, Color(1.0, 0.85, 0.45, 0.45), 2.0, true)
+
+
 ## Jeder Buchstabe des Titels wippt für sich
 func _titel(font: Font, vp: Vector2) -> void:
-	var wort := "Sternenhüpfer"
+	var wort := Witze.titel()
 	var gr := 68
 	var x := (vp.x - font.get_string_size(wort, HORIZONTAL_ALIGNMENT_LEFT, -1, gr).x) * 0.5
 	var links := x
@@ -390,7 +435,7 @@ func _weg(i: int, offen: bool) -> void:
 			draw_circle(p + Vector2(-1.2, -1.3), 1.7, Color(1.0, 0.95, 0.70), true, -1.0, true)
 
 
-## Holzschild-Ersatz: Name der Welt, daneben das Osterei (bunt, wenn es gefunden ist)
+## Schild mit dem Namen der Welt, daneben ein Fragezeichen oder das Fundstück aus dem Geheimraum
 func _schild(font: Font, w: int) -> void:
 	var erstes := 0
 	for k in w:
@@ -413,9 +458,13 @@ func _schild(font: Font, w: int) -> void:
 	schild.shadow_offset = Vector2(0, 3)
 	draw_style_box(schild, feld)
 	Fx.text(self, font, feld.position + Vector2(16, 23), text, 20, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, 6)
-	var da: bool = Game.eier.has(Game.WORLDS[w].theme)
+	var da: bool = Game.geheimnisse.has(Game.WORLDS[w].theme)
 	draw_set_transform(feld.position + Vector2(b - 21, 14), sin(_t * 3.0 + w) * 0.12 if da else 0.0, Vector2.ONE)
-	draw_texture_rect_region(EI, Rect2(-19, -19, 38, 38), Rect2(w * 224, 0, 224, 224), Color.WHITE if da else Color(0.16, 0.12, 0.28, 0.42))
+	if da:
+		Geheimbuch.fundstueck(self, Game.WORLDS[w].theme, Rect2(-21, -23, 42, 42))
+	else:
+		draw_circle(Vector2(0, 2), 11.0, Color(0.16, 0.12, 0.28, 0.42), true, -1.0, true)
+		Fx.text(self, font, Vector2(-15, 9), "?", 19, Color(1, 1, 1, 0.9 if offen else 0.55), HORIZONTAL_ALIGNMENT_CENTER, 30, 0)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
@@ -484,6 +533,7 @@ func _stelle_helden(delta: float) -> void:
 				f.scale.x = 0.66 * signf(nach.x - ort.x)
 		else:
 			f.scale.x = 0.66
-		f.spiele("rennen" if laeuft else "winken")
+		f.spiele("rennen" if laeuft else ("tanzen" if _ruhe > 15.0 else "winken"))
+		SchummelEffekte.dickkopf(f)
 		f.position = f.position.lerp(ort + platz, 1.0 - exp(-22.0 * delta)) if f.position != Vector2.ZERO else ort + platz
 		f.weiter(delta * (22.0 if laeuft else 15.0))

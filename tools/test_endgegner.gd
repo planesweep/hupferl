@@ -45,13 +45,15 @@ func _process(d: float) -> bool:
 		if _n < -3.0 and p.is_normal(): _n = 6.0; p.global_position.x = m.arena_left + 60.0
 		return false
 	if m.boss == null or not is_instance_valid(m.boss) or not m.boss_active:
-		if p.global_position.x < 1100 and _n <= 0.0: _n = 0.5; p.global_position.x += 200.0
+		# gleich in die Arena, den Weg davor prüft test_wege.gd
+		if m.boss != null and _n <= 0.0: _n = 0.5; p.global_position = Vector2(m.arena_left + 200.0, m.boss.global_position.y - 40.0); p.velocity = Vector2.ZERO
 		return false
 	if m.boss.hp != _hp:
 		if _hp >= 0: _treffer += 1
 		_hp = m.boss.hp
 	if _n <= 0.0 and p.is_normal():
-		_n = 0.9
-		p.global_position = Vector2(m.boss._hit_rect().get_center().x, m.boss._hit_rect().position.y - 60.0)
+		# unter Wasser sinkt man langsam und schwimmt sonst weg: näher und öfter
+		_n = 0.4 if m.underwater else 0.9
+		p.global_position = Vector2(m.boss._hit_rect().get_center().x, m.boss._hit_rect().position.y - (12.0 if m.underwater else 60.0))
 		p.velocity = Vector2(0, 200)
 	return false

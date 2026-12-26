@@ -6,6 +6,7 @@ const Effekt := preload("res://art/gegner/effekt.gd")
 
 var kind := "snow"   # snow, fire, feather, ink, drop (Regentropfen), comet (Feuersturm)
 var small := false
+var gerade := false     # Feder fliegt waagrecht statt zu schaukeln (Sturmböe)
 var velocity := Vector2.ZERO
 var gravity_strength := 900.0
 var _t := 0.0
@@ -36,7 +37,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_t += delta
-	if kind == "feather":
+	if kind == "feather" and not gerade:
 		velocity.y = 150.0
 		velocity.x = sin(_t * 3.0) * 120.0
 	else:
@@ -92,4 +93,4 @@ func _bewege_bild() -> void:
 		"drop":
 			_bild.rotation = velocity.angle() - PI * 0.5
 		"feather":
-			_bild.rotation = sin(_t * 3.0) * 0.6
+			_bild.rotation = velocity.angle() - PI * 0.5 if gerade else sin(_t * 3.0) * 0.6

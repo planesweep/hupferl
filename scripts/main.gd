@@ -20,7 +20,10 @@ const BackgroundScript := preload("res://scripts/background.gd")
 const WetterScript := preload("res://scripts/wetter.gd")
 const ForegroundScript := preload("res://scripts/foreground.gd")
 const CameraScript := preload("res://scripts/game_camera.gd")
-const EiScript := preload("res://scripts/osterei.gd")
+const GeheimScript := preload("res://scripts/geheim/geheimraum.gd")
+const Schummeln := preload("res://scripts/schummeln.gd")
+const SchummelEffekte := preload("res://scripts/schummel_effekte.gd")
+const Witze := preload("res://scripts/witze.gd")
 const ListeScript := preload("res://scripts/bestenliste.gd")
 const HudScript := preload("res://scripts/hud.gd")
 const MenuScript := preload("res://scripts/menu.gd")
@@ -31,6 +34,15 @@ const CameoScript := preload("res://scripts/papa_cameo.gd")
 const KissenScript := preload("res://scripts/pupskissen.gd")
 const WackelScript := preload("res://scripts/wackelbrett.gd")
 const BewohnerScript := preload("res://scripts/bewohner.gd")
+const KerzeScript := preload("res://scripts/kerze.gd")
+const PapabildScript := preload("res://scripts/papabild.gd")
+const TaktScript := preload("res://scripts/taktstein.gd")
+const AufwindScript := preload("res://scripts/aufwind.gd")
+const ZapfenScript := preload("res://scripts/zapfen.gd")
+const KugelScript := preload("res://scripts/rollkugel.gd")
+const SternmuenzeScript := preload("res://scripts/sternmuenze.gd")
+const ScheinwandScript := preload("res://scripts/scheinwand.gd")
+const DunkelScript := preload("res://scripts/dunkelheit.gd")
 
 const T := 48            # Kachelgröße in Pixel
 const CHUNK := 16        # so viele Spalten zeichnet ein Terrain-Stück
@@ -89,14 +101,27 @@ var last_jump_pos := Vector2.ZERO
 var punkte := 0                  # in diesem Level gesammelt
 var _zeit := 0.0                 # Sekunden im Level
 var _verluste := 0               # verlorene Leben
+var kampf_herzen := 0            # Endgegner: so viele Treffer gehen noch (0 von 0 = zählt nicht, siehe Game.boss_herzen)
+var kampf_herzen_max := 0
+var _versuch := 1                # der wievielte Kampf gegen diesen Endgegner
+var _vor_kampf := {}             # letzte Fahne vor der Arena: Hier geht es weiter, wenn der Endgegner gewinnt
 var _liste: Control
 var _rekord := 0                 # Punkte der ganzen Welt, wenn sie in die Bestenliste passen
 var fliegen := false             # "; fliegen=1": alle fliegen, Springen halten = steigen
 var feuersturm := false          # "; feuersturm=1": Feuerbälle fliegen durchs Level, Lava spuckt
+var glatt := false               # "; glatt=1": Boden ist spiegelglatt, man rutscht
+var dunkel := 0.0                # "; dunkel=0.9": nur rund um Figuren und Lichter ist es hell
+var takt := 0.0                  # gemeinsame Uhr für Geysire
+var takt_runde := 0.0            # Uhr der Taktsteine: bei jeder ganzen Zahl wechselt die Farbe
+var sternmuenzen := 0            # so viele liegen in diesem Level
+var schein := {}                 # Kacheln, die eine Scheinwand verdeckt
+var _aufwinde: Array[Node2D] = []
 var _storm_t := 4.0
 var _lava_t := 2.0
 var _lava_cells: Array[Vector2i] = []
 var _all_bubble_time := 0.0
+var schummel: Node2D = null
+var geheim: Node2D = null       # Geheimraum rechts hinter dem Level, falls es einen Eingang "d" gibt
 
 
 func _ready() -> void:
@@ -128,6 +153,12 @@ func _ready() -> void:
 	fg_layer.layer = 4
 	add_child(fg_layer)
 	fg_layer.add_child(ForegroundScript.new())
+
+	if dunkel > 0.0:
+		var dl := CanvasLayer.new()
+		dl.layer = 3
+		add_child(dl)
+		dl.add_child(DunkelScript.new())
 
 	# Dunkler Rand bei düsterer Stimmung
 	if mood > 0.15 or underwater:
@@ -184,6 +215,8 @@ func _ready() -> void:
 	hud.show_title("%s  %s" % [info.label, level_name])
 	if not info.boss:
 		_plan_cameo()
+	schummel = SchummelEffekte.haenge_an(self)
+	Witze.haenge_an(self)
 
 
 # ---------------------------------------------------------------- Level laden
@@ -206,6 +239,8 @@ func _load_level(path: String) -> void:
 					"unterwasser": underwater = kv[1].strip_edges() in ["1", "ja", "true"]
 					"fliegen": fliegen = kv[1].strip_edges() in ["1", "ja", "true"]
 					"feuersturm": feuersturm = kv[1].strip_edges() in ["1", "ja", "true"]
+					"glatt": glatt = kv[1].strip_edges() in ["1", "ja", "true"]
+					"dunkel": dunkel = clampf(float(kv[1].strip_edges()), 0.0, 1.0)
 			continue
 		grid.append(line.replace(" ", "."))
 	while grid.size() > 0 and grid[grid.size() - 1].strip_edges().is_empty():
@@ -220,6 +255,7 @@ func _load_level(path: String) -> void:
 		theme_name = "wiese"
 	if theme_name == "wasser":
 		underwater = true
+	geheim = GeheimScript.haenge_an(self)   # cols wächst, level_size bleibt
 
 
 func cell(x: int, y: int) -> String:
@@ -229,7 +265,7 @@ func cell(x: int, y: int) -> String:
 
 
 func is_solid(x: int, y: int) -> bool:
-	if x < 0 or x >= cols:
+	if x < 0 or x >= cols or (geheim and geheim.ist_mauer(x)):
 		return true
 	if y >= rows:
 		return cell(x, rows - 1) == "#"
@@ -244,7 +280,7 @@ func is_solid_at(pos: Vector2) -> bool:
 func is_floor_at(pos: Vector2) -> bool:
 	var x := floori(pos.x / T)
 	var y := floori(pos.y / T)
-	if x < 0 or x >= cols:
+	if x < 0 or x >= cols or (geheim and geheim.ist_mauer(x)):
 		return true
 	return cell(x, y) == "#" or cell(x, y) == "="
 
@@ -259,6 +295,14 @@ func current_at(pos: Vector2) -> float:
 		">": return 1.0
 		"<": return -1.0
 	return 0.0
+
+
+## Trägt hier ein Aufwind nach oben? 0 = nein, 1 = volle Kraft
+func aufwind_at(pos: Vector2) -> float:
+	var stark := 0.0
+	for a in _aufwinde:
+		stark = maxf(stark, a.hebt(pos))
+	return stark
 
 
 func palette() -> Dictionary:
@@ -348,6 +392,8 @@ func _build_level() -> void:
 	spawn_point = Vector2(2 * T, (rows - 3) * T)
 	var bretter := {}
 	var bewohner := 0
+	_baue_scheinwaende()
+	_baue_sternmuenzen()
 	for y in rows:
 		for x in cols:
 			var c := cell(x, y)
@@ -381,9 +427,8 @@ func _build_level() -> void:
 					"C", "Z":
 						var f := FlagScript.new()
 						f.goal = (c == "Z")
+						f.add_to_group("licht")
 						_spawn(f, feet)
-					"e":
-						_spawn(EiScript.new(), feet)
 					"*":
 						_spawn(StarScript.new(), center)
 					"j":
@@ -393,12 +438,13 @@ func _build_level() -> void:
 						_spawn(e, center if e.kind == "fish" else feet)
 					"p":
 						_spawn(KissenScript.new(), feet)
+					"|":
+						_spawn(KerzeScript.new(), feet)
+					"&":
+						_spawn(PapabildScript.new(), center)
 					"k":
-						var b := BewohnerScript.new()
-						b.nummer = bewohner + Game.level_index
-						b.art = b.nummer % 2
+						_spawn(BewohnerScript.fuer(theme_name, bewohner, Game.level_index), feet)
 						bewohner += 1
-						_spawn(b, feet)
 					"x":
 						# zwei oder drei nebeneinander sind ein Brett
 						if not bretter.has(Vector2i(x, y)):
@@ -417,6 +463,28 @@ func _build_level() -> void:
 							m.kreis = k / 3.0
 							m.start = center
 							_spawn(m, center + Vector2.from_angle(k / 3.0 * TAU) * MoverScript.RADIUS)
+					"1", "2":
+						# alle gleichen nebeneinander sind ein Brett
+						if cell(x - 1, y) != c:
+							var t := TaktScript.new()
+							while cell(x + t.breite, y) == c:
+								t.breite += 1
+							t.gruppe = int(c) - 1
+							_spawn(t, Vector2((x + t.breite * 0.5) * T, y * T))
+					"!":
+						if cell(x - 1, y) != "!":
+							var a := AufwindScript.new()
+							while cell(x + a.breite, y) == "!":
+								a.breite += 1
+							a.hoehe = 1
+							while a.hoehe < AufwindScript.HOCH and y - a.hoehe >= 0 and not range(a.breite).any(func(k: int) -> bool: return cell(x + k, y - a.hoehe) == "#"):
+								a.hoehe += 1
+							_aufwinde.append(a)
+							_spawn(a, Vector2((x + a.breite * 0.5) * T, (y + 1) * T))
+					"v":
+						_spawn(ZapfenScript.new(), Vector2(center.x, y * T))
+					"@":
+						_spawn(KugelScript.new(), feet)
 					"~", "I":
 						var m := MoverScript.new()
 						m.vertical = (c == "I")
@@ -427,7 +495,59 @@ func _build_level() -> void:
 						boss.variant = boss_variant
 						_spawn(boss, feet)
 						arena_left = maxf(0.0, (x - ARENA_TILES) * T)
+	if not Game.weiter.is_empty():
+		spawn_point = Game.weiter.pos
+		_zeit = Game.weiter.zeit
+		punkte = Game.weiter.punkte
+		_verluste = 1
+		_versuch = Game.weiter.get("versuch", 1)
+		Game.weiter = {}
 	respawn_point = spawn_point
+	if geheim:
+		world.add_child(geheim)
+
+
+## Zusammenhängende "%" sind eine Wand, durch die man hindurchgehen kann. Was in derselben Zeile direkt an ein "%" grenzt
+## (Münzen, Gegner, Blöcke), wird mit verdeckt: "%%o+o%%" ist eine Höhle mit drei versteckten Sachen.
+func _baue_scheinwaende() -> void:
+	for y in rows:
+		var x := 0
+		while x < cols:
+			var bis := x
+			while bis < cols and not cell(bis, y) in [".", "#", "="]:
+				bis += 1
+			if "%" in grid[y].substr(x, bis - x):
+				for k in range(x, bis):
+					schein[Vector2i(k, y)] = true
+			x = maxi(bis, x + 1)
+	var fertig := {}
+	for y in rows:
+		for x in cols:
+			if not schein.has(Vector2i(x, y)) or fertig.has(Vector2i(x, y)):
+				continue
+			var w := ScheinwandScript.new()
+			var offen: Array[Vector2i] = [Vector2i(x, y)]
+			while not offen.is_empty():
+				var z: Vector2i = offen.pop_back()
+				if fertig.has(z) or not schein.has(z):
+					continue
+				fertig[z] = true
+				w.zellen[z] = true
+				for r in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+					offen.append(z + r)
+			world.add_child(w)
+
+
+## Von links nach rechts gezählt, damit der Spielstand weiß, welche schon gefunden ist
+func _baue_sternmuenzen() -> void:
+	sternmuenzen = 0
+	for x in cols:
+		for y in rows:
+			if cell(x, y) == "+" and sternmuenzen < 3:
+				var s := SternmuenzeScript.new()
+				s.nummer = sternmuenzen
+				sternmuenzen += 1
+				_spawn(s, Vector2(x * T + T * 0.5, y * T + T * 0.5))
 
 
 func _row_free(x: int, w: int, y: int, used: Dictionary) -> bool:
@@ -532,6 +652,13 @@ func player_died(p: Node) -> void:
 	if game_over or completing:
 		p.enter_bubble(true)
 		return
+	if boss_active and kampf_herzen_max > 0:
+		_verluste += 1
+		kampf_herzen -= 1
+		p.enter_bubble(kampf_herzen <= 0)
+		if kampf_herzen <= 0:
+			_kampf_verloren()
+		return
 	if not Game.lose_life():
 		p.enter_bubble(true)
 		_game_over()
@@ -550,12 +677,38 @@ func respawn_all() -> void:
 	Sfx.play("pop")
 
 
+## Alle Kampfherzen weg: Der Endgegner lacht, das kostet ein Leben, und gleich geht es an der Fahne vor der Arena wieder los
+func _kampf_verloren() -> void:
+	if not Game.lose_life():
+		_game_over()
+		return
+	game_over = true
+	_end_wonder()
+	Sfx.stop_music()
+	Sfx.play("gameover", 1.15)
+	if boss_variant == 7:
+		Sfx.papa("lachen", "kuckuck", 0.8)
+	var rest: float = float(boss.hp) / float(boss.max_hp)
+	hud.show_banner("Ganz knapp! Nochmal!" if rest < 0.26 else ("Schon fast geschafft!" if rest < 0.5 else "Nochmal!"), 2.4)
+	var tm := Timer.new()
+	tm.one_shot = true
+	tm.wait_time = 2.4
+	add_child(tm)
+	tm.timeout.connect(_nochmal_kaempfen)
+	tm.start()
+
+
+func _nochmal_kaempfen() -> void:
+	_vor_kampf.zeit = _zeit      # die Uhr läuft weiter
+	Game.start_level(Game.level_index, _vor_kampf)
+
+
 func _game_over() -> void:
 	if game_over:
 		return
 	game_over = true
 	_end_wonder()
-	Sfx.music.stop()
+	Sfx.stop_music()
 	Sfx.play("gameover")
 	hud.show_banner("Game Over", 2.5)
 	var tm := Timer.new()
@@ -567,15 +720,17 @@ func _game_over() -> void:
 
 
 func _show_game_over_menu() -> void:
-	menu.open_menu("Keine Leben mehr!", ["Nochmal versuchen", "Zur Weltkarte"], _on_game_over_choice, false)
+	menu.open_menu("Keine Leben mehr!", ["Nochmal versuchen" if _vor_kampf.is_empty() else "Nochmal kämpfen", "Zur Weltkarte"], _on_game_over_choice, false)
 
 
 func _on_game_over_choice(i: int) -> void:
 	Game.lives = Game.start_leben()
 	if i == 1:
 		Game.goto_map()
-	else:
+	elif _vor_kampf.is_empty():
 		Game.start_level(Game.level_index)
+	else:
+		_nochmal_kaempfen()
 
 
 # ---------------------------------------------------------------- Eingabe
@@ -625,8 +780,8 @@ func _notification(what: int) -> void:
 func open_pause(auswahl: int = 0) -> void:
 	if completing or game_over or menu.visible:
 		return
-	menu.open_menu("Pause", ["Weiter spielen", "Level neu starten", "Zur Weltkarte", "Schwierigkeit: " + Game.STUFEN[Game.schwierigkeit], "Spiel beenden"],
-			_on_pause_choice, true,
+	menu.open_menu(Witze.pausentitel() if auswahl == 0 else "Pause", ["Weiter spielen", "Level neu starten", "Zur Weltkarte", "Schwierigkeit: " + Game.STUFEN[Game.schwierigkeit], "Spiel beenden"]
+			+ (["Schummelzettel"] if Schummeln.bekannt else []), _on_pause_choice, true,
 			["A = springen    X/B = rennen & Blasen    Y = winken", "nach unten = pupsen    Select/View = Kleinkind-Modus"])
 	menu.sel = auswahl
 
@@ -639,11 +794,19 @@ func _on_pause_choice(i: int) -> void:
 			Game.naechste_stufe()
 			open_pause(3)
 		4: get_tree().quit()
+		5: Schummeln.zettel(menu)
 
 
 # ---------------------------------------------------------------- Spielablauf
 
 func _physics_process(delta: float) -> void:
+	takt += delta
+	takt_runde += delta / TaktScript.dauer()
+	if geheim and geheim.drin:
+		# im Geheimraum stehen Uhr, Feuersturm und Endgegner still
+		_check_offscreen(delta)
+		_check_all_bubbles(delta)
+		return
 	if not completing and not players.is_empty():
 		_zeit += delta
 	_check_offscreen(delta)
@@ -658,6 +821,8 @@ func _process(delta: float) -> void:
 	if _stopp_bis > 0 and Time.get_ticks_usec() >= _stopp_bis:
 		_stopp_ende()
 	Game.bg_view = camera.global_position
+	if boss_active and is_instance_valid(boss):
+		Sfx.boss_stand(float(boss.hp) / boss.max_hp)
 	Game.bg_wonder = wonder_time > 0.0
 	if wonder_time > 0.0:
 		wonder_time -= delta
@@ -766,6 +931,11 @@ func _end_wonder() -> void:
 func _check_boss_trigger() -> void:
 	if boss == null or boss_active or boss_done or completing or game_over or not is_instance_valid(boss):
 		return
+	# auf den letzten 25 Kacheln vor der Arena klopft das Herz
+	var vorn := -INF
+	for p in alive_players():
+		vorn = maxf(vorn, p.global_position.x)
+	Sfx.vor_boss(1.0 - (arena_left - vorn) / (25.0 * T) if arena_left > 8.0 * T and vorn > -INF else 0.0)
 	for p in alive_players():
 		if p.global_position.x > arena_left + 2 * T:
 			_start_boss_fight()
@@ -774,18 +944,23 @@ func _check_boss_trigger() -> void:
 
 func _start_boss_fight() -> void:
 	boss_active = true
+	_vor_kampf = {"pos": respawn_point, "punkte": punkte, "versuch": _versuch + 1}
+	kampf_herzen_max = Game.boss_herzen()
+	kampf_herzen = kampf_herzen_max
 	camera.lock_x(arena_left, level_size.x)
 	_add_rect(terrain, Rect2(arena_left - T, -2000, T, level_size.y + 2000), false)
 	respawn_point = Vector2(arena_left + 2.5 * T, ground_y_below(arena_left + 2.5 * T, 0))
 	boss.activate()
-	Sfx.play_music("music_boss")
+	Sfx.play_boss(boss_variant)
 	hud.show_banner(boss.display_name, 2.5, 0.2)   # weit oben, damit man den Endgegner sieht
+	if kampf_herzen_max > 0:
+		hud.toast("Eure %d Kampfherzen!" % kampf_herzen_max if _versuch == 1 else "%d. Versuch" % _versuch, Color("ff8aa8"))
 
 
 func boss_defeated(pos: Vector2) -> void:
 	boss_active = false
 	boss_done = true
-	Sfx.music.stop()
+	Sfx.boss_sieg(boss_variant)
 	hud.show_banner("Gewonnen!", 2.5)
 	camera.shake(10.0, 0.6)
 	for e in get_tree().get_nodes_in_group("enemies"):
@@ -815,7 +990,7 @@ func level_complete() -> void:
 		print("[demo] Level geschafft: ", level_name, " nach ", Time.get_ticks_msec() / 1000.0, " s")
 	for p in players:
 		p.celebrate()
-	Sfx.music.stop()
+	Sfx.stop_music(true)
 	Sfx.play("goal")
 	var is_final := not Game.has_next_level()
 	hud.show_banner("Alle Welten gerettet!" if is_final else "Super gemacht!", 7.0 if is_final else 5.0)
@@ -836,12 +1011,15 @@ func _abrechnung() -> void:
 	var heil := 500 if _verluste == 0 else 0
 	var mal: float = [1.0, 1.5, 2.0][Game.schwierigkeit]
 	var gesamt := roundi((punkte + zeit + heil) * mal)
-	Game.lauf_melden(Game.level_index, gesamt)
-	var info: Dictionary = Game.levels[Game.level_index]
-	var summe: int = Game.lauf_summe(info.world)
 	var zeilen: Array = [["Gesammelt", punkte], ["Zeit-Bonus", zeit]]
 	if heil > 0:
 		zeilen.append(["Alle heil geblieben", heil])
+	if schummel.geschummelt:
+		hud.zeige_abrechnung(zeilen, mal, gesamt, "Geschummelt! Zählt nicht für die Bestenliste.")
+		return
+	Game.lauf_melden(Game.level_index, gesamt)
+	var info: Dictionary = Game.levels[Game.level_index]
+	var summe: int = Game.lauf_summe(info.world)
 	hud.zeige_abrechnung(zeilen, mal, gesamt, "" if info.num == 1 else "%s zusammen: %s" % [Game.WORLDS[info.world].name, Game.zahl(summe)])
 	if info.boss:
 		# Welt geschafft: Runde ist zu Ende, die nächste beginnt bei null

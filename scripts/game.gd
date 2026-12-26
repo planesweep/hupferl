@@ -22,7 +22,7 @@ const WORLDS := [
 	{"name": "Drachenwelt", "theme": "drache", "color": Color("d04aa0"),
 		"levels": ["level_20", "level_21", "level_22", "level_26", "level_23"]},
 	{"name": "Finale", "theme": "finale", "color": Color("ff5fa8"),
-		"levels": ["level_24"]},
+		"levels": ["level_27", "level_24"]},
 ]
 
 const MAX_PLAYERS := 4
@@ -38,8 +38,10 @@ var coins := 0
 var lives := START_LIVES
 var unlocked := 1          # so viele Levels sind freigeschaltet
 var completed := {}        # Level-Index -> true
-var eier := {}             # gefundene Ostereier: Name der Welt (theme) -> true
+var geheimnisse := {}      # gefundene Geheimräume: Name der Welt (theme) -> true
 var bestenliste := {}      # Name der Welt (theme) -> [{"name", "punkte", "figuren", "stufe"}], bester zuerst
+var weiter := {}           # nach Game Over beim Endgegner: pos, zeit, punkte (siehe start_level)
+var sternmuenzen := {}     # Level (Dateiname) -> gefundene Sternmünzen als Bits (1, 2, 4)
 var lauf := {}             # laufende Runde: theme -> {Level: Punkte}, wird nach dem Endgegner eingetragen
 var schwierigkeit := 0     # 0 = leicht, 1 = normal, 2 = schwer
 
@@ -168,7 +170,9 @@ func _read_header(path: String) -> Dictionary:
 	return out
 
 
-func start_level(i: int) -> void:
+## ab = {} ganz von vorn, sonst dort weitermachen, wo der Endgegner einen besiegt hat (main.gd, _start_boss_fight)
+func start_level(i: int, ab: Dictionary = {}) -> void:
+	weiter = ab
 	level_index = clampi(i, 0, levels.size() - 1)
 	get_tree().paused = false
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
@@ -252,18 +256,39 @@ func add_player(kind: String, device: int) -> Dictionary:
 
 # ---------------------------------------------------------------- Spielstand
 
-## Merkt sich ein Osterei. true = zum ersten Mal gefunden
-func finde_ei(welt: int) -> bool:
-	var id: String = WORLDS[welt].theme
-	if eier.has(id):
+## Merkt sich einen Geheimraum (Name der Welt). true = zum ersten Mal gefunden
+func finde_geheimnis(theme: String) -> bool:
+	if geheimnisse.has(theme):
 		return false
-	eier[id] = true
+	geheimnisse[theme] = true
 	save_progress()
 	return true
 
 
-func alle_eier() -> bool:
-	return eier.size() >= WORLDS.size()
+## Alle sieben gefunden? Dann tragen die Figuren goldene Kronen
+func alle_geheimnisse() -> bool:
+	return geheimnisse.size() >= WORLDS.size()
+
+
+## Sternmünzen: drei je Level, nummer = 0 bis 2
+func hat_sternmuenze(i: int, nummer: int) -> bool:
+	return int(sternmuenzen.get(level_id(i), 0)) & (1 << nummer) != 0
+
+
+## true = zum ersten Mal gefunden
+func finde_sternmuenze(i: int, nummer: int) -> bool:
+	if hat_sternmuenze(i, nummer):
+		return false
+	sternmuenzen[level_id(i)] = int(sternmuenzen.get(level_id(i), 0)) | (1 << nummer)
+	save_progress()
+	return true
+
+
+func zahl_sternmuenzen(i: int) -> int:
+	var n := 0
+	for k in 3:
+		n += int(hat_sternmuenze(i, k))
+	return n
 
 
 # ---------------------------------------------------------------- Punkte und Bestenliste
@@ -336,25 +361,32 @@ func start_leben() -> int:
 	return [9, START_LIVES, 3][schwierigkeit]
 
 
+## Kampfherzen: So viele Treffer verträgt das Team bei einem Endgegner, danach geht es an der Fahne davor neu los.
+## 0 = keine (bei Leicht verliert man wie sonst Leben, und der Endgegner bleibt angeschlagen)
+func boss_herzen() -> int:
+	var spieler := joined.filter(func(e: Dictionary) -> bool: return not e.kid).size()
+	return 0 if schwierigkeit == 0 or spieler == 0 else [0, 3, 3][schwierigkeit] + 2 * (spieler - 1)
+
+
 ## So schnell sind Gegner im Vergleich zu normal
 func gegner_tempo() -> float:
 	return [0.72, 1.0, 1.25][schwierigkeit]
 
 
 ## Trefferpunkte eines Endgegners. Jeder weitere Mitspieler macht ihn etwas zäher (wer im Kleinkind-Modus spielt, zählt nicht).
-func boss_leben(normal: int) -> int:
+func boss_leben(allein: int) -> int:
 	var spieler := joined.filter(func(e: Dictionary) -> bool: return not e.kid).size()
-	return maxi(3, roundi(normal * [0.75, 1.0, 1.35][schwierigkeit] * (1.0 + 0.15 * maxi(0, spieler - 1))))
+	return maxi(3, roundi(allein * (1.0 + 0.15 * maxi(0, spieler - 1))))
 
 
 ## So schnell sind Endgegner im Vergleich zu normal
 func boss_tempo() -> float:
-	return [0.85, 1.0, 1.15][schwierigkeit]
+	return [0.85, 1.08, 1.18][schwierigkeit]
 
 
 ## So lange (Sekunden) hat man Zeit zum Draufspringen, wenn ein Endgegner schwindelig ist oder ausruht
 func boss_pause(normal: float) -> float:
-	return normal * [1.35, 1.0, 0.85][schwierigkeit]
+	return normal * [1.35, 0.95, 0.88][schwierigkeit]
 
 
 ## So lange ist man nach einem Treffer geschützt
@@ -393,7 +425,8 @@ func save_progress() -> void:
 	# Dateinamen statt Nummern: so dürfen später Levels eingefügt werden
 	cfg.set_value("fortschritt", "bis_level", level_id(unlocked - 1))
 	cfg.set_value("fortschritt", "geschaffte_level", completed.keys().map(level_id))
-	cfg.set_value("fortschritt", "ostereier", eier.keys())
+	cfg.set_value("fortschritt", "geheimnisse", geheimnisse.keys())
+	cfg.set_value("fortschritt", "sternmuenzen", sternmuenzen)
 	cfg.set_value("bestenliste", "listen", bestenliste)
 	cfg.set_value("bestenliste", "lauf", lauf)
 	cfg.set_value("einstellung", "schwierigkeit", schwierigkeit)
@@ -404,9 +437,13 @@ func load_progress() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE_PATH) != OK:
 		return
-	for id in cfg.get_value("fortschritt", "ostereier", []):
-		eier[id] = true
+	# "ostereier" aus älteren Spielständen zählt nicht mehr
+	var themen := WORLDS.map(func(w: Dictionary) -> String: return w.theme)
+	for id in cfg.get_value("fortschritt", "geheimnisse", []):
+		if id in themen:
+			geheimnisse[id] = true
 	schwierigkeit = clampi(int(cfg.get_value("einstellung", "schwierigkeit", 0)), 0, STUFEN.size() - 1)
+	sternmuenzen = cfg.get_value("fortschritt", "sternmuenzen", {})
 	bestenliste = cfg.get_value("bestenliste", "listen", {})
 	lauf = cfg.get_value("bestenliste", "lauf", {})
 	lives = start_leben()
@@ -415,3 +452,5 @@ func load_progress() -> void:
 	for id in cfg.get_value("fortschritt", "geschaffte_level", []):
 		if level_nummer(id) >= 0:
 			completed[level_nummer(id)] = true
+			# falls "bis_level" fehlt oder umbenannt wurde: hinter einem geschafften Level geht es immer weiter
+			unlocked = maxi(unlocked, mini(level_nummer(id) + 2, levels.size()))

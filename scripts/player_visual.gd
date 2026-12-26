@@ -8,6 +8,7 @@ const Fx := preload("res://scripts/fx.gd")
 const Figur := preload("res://scripts/figur.gd")
 const FigurAnim := preload("res://scripts/figur_anim.gd")
 const Drehung := preload("res://scripts/drehung.gd")
+const SchummelEffekte := preload("res://scripts/schummel_effekte.gd")
 const FLUEGEL := preload("res://art/figuren/zubehoer_fluegel.png")
 const STAB := preload("res://art/figuren/zubehoer_stab.png")
 const KRONE := preload("res://art/figuren/zubehoer_krone.png")
@@ -15,6 +16,7 @@ const STERN := preload("res://art/figuren/zubehoer_stern.png")
 const WOLKE := preload("res://art/figuren/zubehoer_wolke.png")
 const SCHUH := preload("res://art/figuren/zubehoer_schuh.png")
 const BABYDRACHE := preload("res://art/figuren/zubehoer_babydrache.png")
+const HUETE := {"hut": [34.0, 2.0], "muetze": [30.0, 3.0], "partyhut": [22.0, 3.0]}   # Zubehör -> Größe, wie tief er sitzt
 const FLUG_HOEHE := [15.0, 6.0, 25.0, 4.0]   # so weit sitzt oder steht jede Figur über ihrem Fluggerät
 const Flamme := preload("res://shaders/figuren/flamme.gdshader")
 const Blase := preload("res://shaders/figuren/blase.gdshader")
@@ -30,6 +32,7 @@ var player: CharacterBody2D
 var sx := 1.0
 var sy := 1.0
 var texture: Texture2D = null
+var hut := ""             # Zubehör auf dem Kopf (HUETE): Fundstück aus dem Geheimraum, Feiertage
 
 var _figur: Figur
 var _drehpunkt: Node2D
@@ -59,6 +62,7 @@ var _flug := 0.0           # 0 = am Boden, 1 = in der Luft mit eigenem Fluggerä
 var _neigung := 0.0
 
 static var _schatten_tex: GradientTexture2D
+static var _hut_bilder := {}
 
 
 func _ready() -> void:
@@ -423,16 +427,35 @@ func _male_vorne() -> void:
 			_flug_teil(_vorne, SCHUH, Vector2i(4, 2), (bild + k * 3) % 8, Vector2(-6 + k * 15, -9 + sin(_t * 9.0 + k * PI) * 1.5), 23.0 * 1.7, s)
 	if player.form == "blase":
 		_draw_wand(_spiegel(s))
-	if Game.alle_eier():
-		# Belohnung für alle Ostereier
-		var kopf: float = TOPS[player.slot] if texture == null else -HEIGHT
+	if hut != "":
+		_male_hut(s)
+	elif Game.alle_geheimnisse():
+		# Belohnung für alle sieben Geheimräume
+		var kopf := _kopfhoehe()
 		_vorne.draw_set_transform_matrix(_spiegel(s) * Transform2D(-0.10, Vector2(4, kopf + 1.0 + sin(_t * 2.6) * 1.2 - (FLUG_HOEHE[player.slot] * _flug))))
 		_vorne.draw_texture_rect(KRONE, Rect2(-15, -11.25, 30, 22.5), false)
 		_vorne.draw_set_transform_matrix(Transform2D.IDENTITY)
 	if player.kid:
 		# Kleinkind-Modus: kleiner goldener Stern schwebt über dem Kopf
-		var top: float = TOPS[player.slot] if texture == null else -HEIGHT
-		_teil(_vorne, STERN, Vector2(0, top * s - (38.0 if Game.alle_eier() else 18.0) + sin(_t * 3.0) * 3.0), 34.0, sin(_t * 2.0) * 0.22)
+		var top := _kopfhoehe()
+		_teil(_vorne, STERN, Vector2(0, top * s - (38.0 if Game.alle_geheimnisse() else 18.0) + sin(_t * 3.0) * 3.0), 34.0, sin(_t * 2.0) * 0.22)
+	_vorne.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+## Oberkante des Kopfes, der Schummelcode "Dickkopf" schiebt sie nach oben
+func _kopfhoehe() -> float:
+	return -SchummelEffekte.kopfhoehe(-TOPS[player.slot] / 30.0) * 30.0 if texture == null else -HEIGHT
+
+
+## Hut aus dem Studio, sitzt schräg auf dem Kopf und wippt beim Atmen mit
+func _male_hut(s: float) -> void:
+	var d: Dictionary = FigurAnim.ZUBEHOER[hut]
+	var kopf := _kopfhoehe()
+	var g: Vector2 = Vector2(d.zelle) / float(d.zelle.y) * d.hoehe * float(HUETE[hut][0]) * (1.6 if kopf < TOPS[player.slot] - 1.0 else 1.0)
+	_vorne.draw_set_transform_matrix(_spiegel(s) * Transform2D(-0.08, Vector2(3, kopf + HUETE[hut][1] + 6.0 + sin(_t * 2.6) * 1.0 - FLUG_HOEHE[player.slot] * _flug)))
+	if not _hut_bilder.has(hut):
+		_hut_bilder[hut] = FigurAnim.bogen("zubehoer_" + hut)
+	_vorne.draw_texture_rect(_hut_bilder[hut], Rect2(-g.x * 0.5, -g.y * (0.5 + d.mitte / d.hoehe), g.x, g.y), false)
 	_vorne.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
@@ -469,11 +492,15 @@ func _draw_wings(basis: Transform2D, in_air: bool) -> void:
 		_hinten.draw_texture_rect(FLUEGEL, Rect2(-46, -46, 92, 92), false, Color(0.72, 0.78, 0.95) if k == 0 else Color.WHITE)
 
 
-## Blasenstab in der Pfote, im Ring schillert die Seifenhaut
+## Blasenstab in der Pfote, im Ring schillert die Seifenhaut. In der Schneewelt steckt ein Schneeball darin
 func _draw_wand(basis: Transform2D) -> void:
 	_vorne.draw_set_transform_matrix(basis * Transform2D(0.42 + sin(_t * 2.6) * 0.06, Vector2(15, -14)))
 	var g := 54.0
 	var e := g / 1.9
 	var farbton := fmod(_t * 0.35, 1.0)
-	_vorne.draw_circle(Vector2(0, -1.10 * e), 0.29 * e, Color.from_hsv(farbton, 0.30, 1.0, 0.55), true, -1.0, true)
+	if Game.main and Game.main.theme_name == "schnee":
+		_vorne.draw_circle(Vector2(0, -1.10 * e), 0.36 * e, Color(0.66, 0.78, 0.93), true, -1.0, true)
+		_vorne.draw_circle(Vector2(-0.03 * e, -1.14 * e), 0.31 * e, Color(0.95, 0.98, 1.0), true, -1.0, true)
+	else:
+		_vorne.draw_circle(Vector2(0, -1.10 * e), 0.29 * e, Color.from_hsv(farbton, 0.30, 1.0, 0.55), true, -1.0, true)
 	_vorne.draw_texture_rect(STAB, Rect2(-g * 0.5, -g * 0.5 - 0.62 * e, g, g), false)

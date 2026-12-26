@@ -9,6 +9,7 @@ var _target := Vector2.ZERO
 var _zoom := 1.0
 var _lock_min := -INF
 var _lock_max := INF
+var _max_zoom := MAX_ZOOM
 var _shake_time := 0.0
 var _shake_amount := 0.0
 
@@ -24,10 +25,12 @@ func snap_to(pos: Vector2) -> void:
 	global_position = _clamp_center(pos, _zoom)
 
 
-## Kamera bleibt zwischen min_x und max_x (Endgegner-Arena)
-func lock_x(min_x: float, max_x: float) -> void:
+## Kamera bleibt zwischen min_x und max_x (Endgegner-Arena, Geheimraum)
+func lock_x(min_x: float, max_x: float, max_zoom: float = MAX_ZOOM) -> void:
 	_lock_min = min_x
 	_lock_max = max_x
+	_max_zoom = max_zoom
+	_zoom = minf(_zoom, max_zoom)
 
 
 func shake(amount: float, time: float) -> void:
@@ -57,7 +60,7 @@ func _physics_process(delta: float) -> void:
 				leader = p
 		var vp := get_viewport_rect().size
 		var need := minf(vp.x / (bb.size.x + 420.0), vp.y / (bb.size.y + 360.0))
-		_zoom = lerpf(_zoom, clampf(need, MIN_ZOOM, MAX_ZOOM), 1.0 - exp(-3.0 * delta))
+		_zoom = lerpf(_zoom, clampf(need, MIN_ZOOM, _max_zoom), 1.0 - exp(-3.0 * delta))
 		var center := bb.get_center() + Vector2(0, -60)
 		# Wenn nicht alle ins Bild passen, bleibt der Vorderste im Bild.
 		var max_half := vp / MIN_ZOOM / 2.0
@@ -80,7 +83,8 @@ func _clamp_center(c: Vector2, z: float) -> Vector2:
 	var size: Vector2 = m.level_size
 	var half := get_viewport_rect().size / z / 2.0
 	var left := maxf(0.0, _lock_min)
-	var right := minf(size.x, _lock_max)
+	# der Geheimraum liegt rechts neben dem Level
+	var right := _lock_max if _lock_min >= size.x else minf(size.x, _lock_max)
 	var out := c
 	if right - left <= half.x * 2.0:
 		out.x = (left + right) * 0.5

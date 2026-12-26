@@ -50,6 +50,11 @@ var _defeated := false
 var _defeat_t := 0.0
 var _trapped := false
 var _trap_t := 0.0
+var _kugel := false      # Schneewelt: steckt in einer Schneekugel statt in einer Seifenblase
+var _kugel_dir := 1.0
+var _kugel_v := 0.0      # Fallgeschwindigkeit
+var _roll := 0.0
+const KUGEL_R := 29.0
 var _hop_timer := 1.0
 var _spit_timer := 2.0
 var _act := 0.0          # Angriff läuft gerade (Spucken, Werfen, Schießen, Aufladen)
@@ -213,7 +218,7 @@ func _physics_process(delta: float) -> void:
 			move_and_slide()
 			if is_on_wall():
 				dir = -dir
-			elif is_on_floor() and not _floor_ahead(22.0 * _gross):
+			elif is_on_floor() and _flucht <= 0.0 and not _floor_ahead(22.0 * _gross):   # wer vor dem Pups flieht, achtet nicht auf die Kante
 				dir = -dir
 
 	if global_position.y > Game.main.level_size.y + 200.0 or Game.main.is_lava_at(global_position + Vector2(0, -6)):
@@ -230,7 +235,7 @@ func _walk(delta: float, spd: float = -1.0) -> void:
 	move_and_slide()
 	if is_on_wall():
 		dir = -dir
-	elif is_on_floor() and not _floor_ahead(22.0 * _gross):
+	elif is_on_floor() and _flucht <= 0.0 and not _floor_ahead(22.0 * _gross):
 		dir = -dir
 
 
@@ -526,8 +531,8 @@ func defeat() -> void:
 	Effekte.staub(get_parent(), global_position, 0.9)
 
 
-## Von einer Seifenblase eingefangen
-func trap() -> bool:
+## Von einer Seifenblase eingefangen (oder in der Schneewelt von einem Schneeball eingepackt)
+func trap(kugel: bool = false, richtung: float = 1.0) -> bool:
 	if _defeated or _trapped or kind == "urchin":
 		return false
 	if riese:
@@ -535,6 +540,9 @@ func trap() -> bool:
 		defeat()
 		return true
 	_trapped = true
+	_kugel = kugel
+	_kugel_dir = richtung
+	_kugel_v = -180.0
 	_trap_t = 0.0
 	collision_layer = 0
 	set_deferred("collision_mask", 0)
@@ -544,6 +552,9 @@ func trap() -> bool:
 
 func _process_trapped(delta: float) -> void:
 	_trap_t += delta
+	if _kugel:
+		_kullert(delta)
+		return
 	global_position.y -= 45.0 * delta
 	global_position.x += sin(_trap_t * 4.0) * 25.0 * delta
 	# Spieler berührt die Blase -> Plopp, Münze!
@@ -556,6 +567,42 @@ func _process_trapped(delta: float) -> void:
 		Sfx.play("pop")
 		Game.add_coins(2)
 		Fx.burst(get_parent(), global_position + Vector2(0, -16), Color(1, 0.9, 0.4), 14, 240.0, 6.0, 300.0, 0.5)
+		queue_free()
+
+
+## Die Schneekugel kullert davon und haut andere Gegner um. An der Wand, an einem Riesen oder an einem Mitspieler zerplatzt sie.
+func _kullert(delta: float) -> void:
+	var m: Node = Game.main
+	var tief := KUGEL_R if _centered() else 0.0         # so weit liegt der Boden der Kugel unter dem Mittelpunkt des Gegners
+	var boden: float = m.ground_y_below(global_position.x, global_position.y + tief - 24.0)
+	_kugel_v += 1700.0 * delta
+	global_position.y += _kugel_v * delta
+	if global_position.y + tief >= boden and boden < m.level_size.y:
+		global_position.y = boden - tief
+		_kugel_v = -_kugel_v * 0.28 if _kugel_v > 260.0 else 0.0
+	if global_position.y > m.level_size.y + 80.0:
+		queue_free()
+		return
+	global_position.x += _kugel_dir * 285.0 * delta
+	_roll += _kugel_dir * 285.0 * delta / KUGEL_R
+	var mitte := global_position + _blasenmitte()
+	var geplatzt: bool = _trap_t > 3.2 or m.is_solid_at(mitte + Vector2(_kugel_dir * (KUGEL_R + 3.0), -4.0))
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e == self or e.is_defeated() or e.global_position.distance_to(mitte) > KUGEL_R + 26.0 * e._gross:
+			continue
+		if e.kind != "urchin":
+			e.defeat()
+		if e.riese or e.kind == "urchin":
+			geplatzt = true
+	if _trap_t > 0.3:
+		for p in m.players:
+			if p.is_normal() and Rect2(mitte - Vector2.ONE * KUGEL_R, Vector2.ONE * KUGEL_R * 2.0).intersects(_player_rect(p)):
+				geplatzt = true
+	if geplatzt:
+		Sfx.play("pop", 0.7)
+		Game.add_coins(2)
+		Fx.burst(get_parent(), mitte, Color.WHITE, 20, 260.0, 7.0, 520.0, 0.55)
+		Effekte.sterne(get_parent(), mitte, 4)
 		queue_free()
 
 
@@ -647,7 +694,7 @@ func _zeige(delta: float) -> void:
 	var mitte := Vector2(0, -d.mitte * Bogen.EINHEIT * _gross + (0.0 if _centered() else 1.0))
 	if _trapped:
 		var klein := lerpf(1.0, IN_BLASE.get(kind, 0.9), minf(1.0, _trap_t * 7.0))
-		_bild.transform = Transform2D(sin(_trap_t * 2.2) * 0.16, Vector2(b, 1.0) * gr * klein, 0.0, _blasenmitte())
+		_bild.transform = Transform2D(_roll if _kugel else sin(_trap_t * 2.2) * 0.16, Vector2(b, 1.0) * gr * klein * (0.8 if _kugel else 1.0), 0.0, _blasenmitte())
 	elif _defeated:
 		# plattgedrückt, federt kurz nach und verblasst dann
 		var f := exp(-_defeat_t * 9.0) * cos(_defeat_t * 34.0) * 0.28
@@ -802,11 +849,19 @@ func _zeige_extra(b: float) -> void:
 
 
 func _blasenmitte() -> Vector2:
-	return Vector2.ZERO if _centered() else Vector2(0, -16)
+	return Vector2.ZERO if _centered() else Vector2(0, -KUGEL_R + 2.0 if _kugel else -16.0)
 
 
-## Schillernde Seifenblase um gefangene Gegner
+## Schillernde Seifenblase um gefangene Gegner. Eine Schneekugel liegt dahinter, der Gegner guckt vorne heraus
 func _zeige_blase() -> void:
+	if _kugel:
+		if _blase == null:
+			_blase = Effekt.feld("schneeball", Vector2.ONE * 4.0, _blasenmitte())
+			add_child(_blase)
+			move_child(_blase, _bild.get_index())
+		_blase.scale = Vector2.ONE * KUGEL_R * 2.6 * (0.4 + 0.6 * minf(1.0, _trap_t * 6.0)) / 4.0
+		_blase.rotation = _roll
+		return
 	if _blase == null:
 		_blase = Effekt.feld("seifenblase", Vector2.ONE * 67.0, _blasenmitte())
 		add_child(_blase)

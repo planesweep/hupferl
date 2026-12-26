@@ -3,3 +3,4 @@ build/
 *.tmp
 STATUS.md
 AUFTRAG*.md
+__pycache__/

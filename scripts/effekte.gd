@@ -266,11 +266,16 @@ static func feuerwerk(parent: Node, kasten: Rect2, anzahl: int = 7, dauer: float
 		# reihum links, rechts, Mitte, damit sie nicht aufeinander platzen
 		var pos := kasten.position + Vector2(kasten.size.x * ([0.2, 0.78, 0.5, 0.34, 0.66][i % 5] + randf_range(-0.05, 0.05)), kasten.size.y * randf_range(0.14, 0.36))
 		var farbe: Color = FARBEN[i % FARBEN.size()]
-		parent.get_tree().create_timer(0.3 + dauer * i / anzahl, false).timeout.connect(func() -> void:
-			if not is_instance_valid(parent) or not parent.is_inside_tree():
-				return
-			schein(parent, pos, Color(farbe, 0.5), 130.0, 0.35)
-			for k in 2:
-				teilchen(parent, pos, farbe if k == 0 else Color(1.5, 1.45, 1.2), {"bild": "funken" if k == 1 else "schein", "n": 34 if k == 0 else 14, "tempo": 400.0 if k == 0 else 270.0,
-						"groesse": 24.0 if k == 0 else 34.0, "zeit": 1.35, "schwere": 150.0, "bremse": 230.0, "ende": 0.1})
-			Sfx.play("pop", randf_range(0.6, 0.85), -8.0))
+		# nur die Nummer merken: ist das Level inzwischen weg, passiert einfach nichts
+		parent.get_tree().create_timer(0.3 + dauer * i / anzahl, false).timeout.connect(_rakete.bind(parent.get_instance_id(), pos, farbe))
+
+
+static func _rakete(wohin: int, pos: Vector2, farbe: Color) -> void:
+	var parent := instance_from_id(wohin) as Node
+	if parent == null or not parent.is_inside_tree():
+		return
+	schein(parent, pos, Color(farbe, 0.5), 130.0, 0.35)
+	for k in 2:
+		teilchen(parent, pos, farbe if k == 0 else Color(1.5, 1.45, 1.2), {"bild": "funken" if k == 1 else "schein", "n": 34 if k == 0 else 14, "tempo": 400.0 if k == 0 else 270.0,
+				"groesse": 24.0 if k == 0 else 34.0, "zeit": 1.35, "schwere": 150.0, "bremse": 230.0, "ende": 0.1})
+	Sfx.play("pop", randf_range(0.6, 0.85), -8.0)

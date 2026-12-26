@@ -1,6 +1,6 @@
 extends Node2D
 ## Spielt die Bilder einer Spielfigur aus dem Studio ab (art/figuren/). Ursprung an den Füßen, Blick nach rechts.
-## Nummer 0 bis 3 = Spielfiguren, 4 und 5 = Bewohner (Hase, Maus)
+## Nummer 0 bis 3 = Spielfiguren, ab 4 = Bewohner in der Reihenfolge von FigurAnim.BEWOHNER_NAMEN
 
 const FigurAnim := preload("res://scripts/figur_anim.gd")
 const FigurShader := preload("res://shaders/figuren/figur.gdshader")
@@ -18,17 +18,22 @@ func _init(s: int = 0) -> void:
 	slot = clampi(s, 0, 3 + FigurAnim.BEWOHNER_NAMEN.size())
 	var name_: String = FigurAnim.HELD_NAMEN[slot] if slot < 4 else FigurAnim.BEWOHNER_NAMEN[slot - 4]
 	var bilder := FigurAnim.HELD_BILDER
+	var hoehe := FigurAnim.HELD_HOEHE
+	var mitte := FigurAnim.HELD_MITTE
 	if slot >= 4:
-		plan = FigurAnim.BEWOHNER
-		bilder = FigurAnim.BEWOHNER_BILDER
+		plan = FigurAnim.bewohner_plan(name_)
+		bilder = FigurAnim.bilderzahl(plan)
+		var d := FigurAnim.bewohner_form(name_)
+		hoehe = d.hoehe
+		mitte = d.mitte
 	bild = Sprite2D.new()
 	bild.texture = FigurAnim.bogen(name_)
 	bild.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	bild.hframes = FigurAnim.HELD_SPALTEN
 	bild.vframes = ceili(bilder / float(FigurAnim.HELD_SPALTEN))
-	var seite := FigurAnim.HELD_HOEHE * EINHEIT
+	var seite := hoehe * EINHEIT
 	bild.scale = Vector2.ONE * seite / FigurAnim.bildhoehe(bild.texture, FigurAnim.HELD_SPALTEN, bilder)
-	bild.position = Vector2(0, -FigurAnim.HELD_MITTE * EINHEIT + 1.0)
+	bild.position = Vector2(0, -mitte * EINHEIT + 1.0)
 	mat = ShaderMaterial.new()
 	mat.shader = FigurShader
 	mat.set_shader_parameter("tuch", FigurAnim.bogen(name_ + "_tuch"))

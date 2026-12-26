@@ -2,7 +2,7 @@
 shader_type canvas_item;
 render_mode unshaded;
 
-uniform sampler2D daten : filter_linear, repeat_disable;   // R = Fortschritt auf dem Weg / 25, B = Abstand zum Weg / 160
+uniform sampler2D daten : filter_linear, repeat_disable;   // R = Fortschritt auf dem Weg / 26, B = Abstand zum Weg / 160
 uniform bool linear_raum = true;   // Forward+ mit HDR 2D rechnet linear, Compatibility (Fire TV) in sRGB
 uniform float frei = 1.0;                                  // so viele Levels sind offen
 
@@ -37,7 +37,7 @@ void fragment() {
 	if (linear_raum) c.rgb = pow(max(c.rgb, vec3(0.0)), vec3(1.0 / 2.2));
 	vec2 p = UV * vec2(1280.0, 720.0);
 	vec4 d = texture(daten, UV);
-	float f = d.r * 25.0;
+	float f = d.r * 26.0;
 	// Glut der Vulkane
 	float glut = smoothstep(0.45, 0.75, c.r - c.b) * smoothstep(15.4, 15.7, f) * (1.0 - smoothstep(19.4, 19.7, f)) * smoothstep(0.075, 0.10, d.b);
 	c.rgb += vec3(0.30, 0.13, 0.0) * glut * (0.5 + 0.5 * sin(TIME * 1.6 + p.x * 0.03 + p.y * 0.05));

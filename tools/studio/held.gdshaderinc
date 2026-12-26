@@ -1,5 +1,6 @@
 // Die vier Spielfiguren. ART: 0 = Leo (Löwe), 1 = Panti (Panther), 2 = Pandi (Panda), 3 = Wuffi (Welpe)
-// und die Bewohner: 4 = Hoppel (Hase), 5 = Mimi (Maus)
+// und die Bewohner: 4 = Hoppel (Hase), 5 = Mimi (Maus), 6 = Buddel (Maulwurf), 7 = Oma Yeti, 8 = Löschi (Feuerwehrfrosch),
+// 9 = Ritter Igel, 10 = Schweini (Konditorin): Helme, Kleidung und Werkzeug dazu in bewohner_teile.gdshaderinc
 // Die Figur schaut nach +Z, +X ist ihre linke Seite, Füße auf y = 0, Kopfoberkante etwa bei 2.
 #include "res://tools/studio/sdf.gdshaderinc"
 
@@ -16,6 +17,17 @@ const float M_GLIED = 10.0;
 const float M_BRAUE = 11.0;
 const float M_BAMBUS = 12.0;
 const float M_BLATT = 13.0;
+const float M_HELM = 14.0;
+const float M_LAMPE = 15.0;
+const float M_METALL = 16.0;
+const float M_PFOTE = 17.0;       // nackte Pfoten
+const float M_STACHEL = 18.0;
+const float M_WOLLE = 19.0;
+const float M_STOFF = 20.0;       // Jacke, Schürze, Mütze
+const float M_HOLZ = 21.0;
+const float M_ZAHN = 22.0;
+const float M_HAAR = 23.0;
+const float M_FEDER = 24.0;
 
 #if ART == 0
 const vec3 AUGE_POS = vec3(0.235, 0.040, 0.455);
@@ -42,11 +54,45 @@ const vec3 AUGE_POS = vec3(0.215, 0.05, 0.445);
 const vec3 AUGE_R = vec3(0.142, 0.185, 0.112);
 const vec3 KOPF_R = vec3(0.55, 0.50, 0.52);
 const float FELL = 0.040;
+#elif ART == 6
+const vec3 AUGE_POS = vec3(0.190, 0.035, 0.480);
+const vec3 AUGE_R = vec3(0.122, 0.158, 0.096);
+const vec3 KOPF_R = vec3(0.56, 0.50, 0.53);
+const float FELL = 0.036;
+#elif ART == 7
+const vec3 AUGE_POS = vec3(0.205, 0.015, 0.490);
+const vec3 AUGE_R = vec3(0.132, 0.165, 0.100);
+const vec3 KOPF_R = vec3(0.60, 0.56, 0.54);
+const float FELL = 0.095;
+#elif ART == 8
+const vec3 AUGE_POS = vec3(0.300, 0.335, 0.300);
+const vec3 AUGE_R = vec3(0.182, 0.205, 0.150);
+const vec3 KOPF_R = vec3(0.64, 0.45, 0.52);
+const float FELL = 0.0;
+#elif ART == 9
+const vec3 AUGE_POS = vec3(0.205, 0.000, 0.430);
+const vec3 AUGE_R = vec3(0.150, 0.195, 0.110);
+const vec3 KOPF_R = vec3(0.52, 0.49, 0.50);
+const float FELL = 0.042;
+#elif ART == 10
+const vec3 AUGE_POS = vec3(0.235, 0.060, 0.455);
+const vec3 AUGE_R = vec3(0.145, 0.185, 0.108);
+const vec3 KOPF_R = vec3(0.60, 0.53, 0.53);
+const float FELL = 0.018;
 #else
 const vec3 AUGE_POS = vec3(0.215, 0.04, 0.44);
 const vec3 AUGE_R = vec3(0.158, 0.202, 0.114);
 const vec3 KOPF_R = vec3(0.54, 0.54, 0.52);
 const float FELL = 0.050;
+#endif
+
+// Mund: halbe Breite und wie stark die Mundwinkel hochgehen
+#if ART == 8
+const float MUND_B = 0.300;
+const float MUND_K = 0.95;
+#else
+const float MUND_B = 0.165;
+const float MUND_K = 2.3;
 #endif
 
 vec3 im_kopf(vec3 p) {
@@ -56,6 +102,10 @@ vec3 im_kopf(vec3 p) {
 vec3 im_koerper(vec3 p) {
 	return transpose(dreh(j[1].xyz)) * (p - j[0].xyz);
 }
+
+#if ART >= 6
+#include "res://tools/studio/bewohner_teile.gdshaderinc"
+#endif
 
 vec3 kopf(vec3 p) {
 	vec3 q = im_kopf(p);
@@ -72,6 +122,21 @@ vec3 kopf(vec3 p) {
 #elif ART == 3
 	vec3 mz = vec3(0.075, -0.165, 0.53);
 	float schn = ell(s - mz, vec3(0.185, 0.150, 0.215));
+#elif ART == 6
+	vec3 mz = vec3(0.055, -0.165, 0.56);
+	float schn = ell(s - mz, vec3(0.165, 0.130, 0.250));
+#elif ART == 8
+	// breites Froschmaul: heller Unterkiefer über die ganze Breite
+	vec3 mz = vec3(0.0, -0.110, 0.44);
+	float schn = ell(q - vec3(0.0, -0.215, 0.230), vec3(0.520, 0.225, 0.350));
+#elif ART == 9
+	// spitze Igelschnauze
+	vec3 mz = vec3(0.045, -0.180, 0.52);
+	float schn = ell(s - mz, vec3(0.140, 0.115, 0.215));
+	schn = smin(schn, kapsel(q, vec3(0.0, -0.150, 0.38), vec3(0.0, -0.115, 0.760), 0.200, 0.055), 0.05);
+#elif ART == 10
+	vec3 mz = vec3(0.060, -0.235, 0.47);
+	float schn = ell(s - mz, vec3(0.200, 0.130, 0.160));
 #else
 	vec3 mz = vec3(0.090, -0.175, 0.50);
 	float schn = ell(s - mz, vec3(0.180, 0.140, 0.165));
@@ -85,8 +150,8 @@ vec3 kopf(vec3 p) {
 	if (auf > 0.01) {
 		// lachender Mund: oben ein Bogen nach unten, unten rund
 		vec3 mp = q - vec3(0.0, mz.y - 0.082, mz.z + 0.10);
-		mp.y -= 2.3 * mp.x * mp.x;           // Mundwinkel nach oben: immer ein Lächeln
-		float mund = ell(mp, vec3(0.165, 0.155 * auf + 0.01, 0.17));
+		mp.y -= MUND_K * mp.x * mp.x;        // Mundwinkel nach oben: immer ein Lächeln
+		float mund = ell(mp, vec3(MUND_B, 0.155 * auf + 0.01, 0.17));
 		mund = smax(mund, mp.y + 0.015 - 0.7 * mp.x * mp.x, 0.02);
 		am_mund = smoothstep(0.004, 0.045, mund);
 		r.z *= am_mund;
@@ -102,6 +167,18 @@ vec3 kopf(vec3 p) {
 	vec3 np = vec3(0.0, mz.y + 0.085, mz.z + (ART == 3 ? 0.185 : 0.135));
 	float nase = ell(q - np, ART == 3 ? vec3(0.092, 0.066, 0.066) : vec3(0.072, 0.050, 0.052));
 	nase = smin(nase, ell(q - np + vec3(0.0, 0.035, 0.006), vec3(0.034, 0.045, 0.038)), 0.035);
+#if ART == 6
+	// dicke rosa Rüsselnase
+	nase = ell(q - vec3(0.0, -0.095, 0.800), vec3(0.128, 0.105, 0.095));
+#elif ART == 8
+	nase = 1e3;
+#elif ART == 9
+	nase = ell(q - vec3(0.0, -0.095, 0.845), vec3(0.088, 0.076, 0.072));
+#elif ART == 10
+	// Steckdose: flache Scheibe mit zwei Löchern (die malt farbe())
+	vec3 rq = q - vec3(0.0, -0.105, 0.545);
+	nase = smax(ell(rq, vec3(0.190, 0.142, 0.200)), rq.z - 0.105, 0.05);
+#endif
 	r.z *= smoothstep(-0.01, 0.10, auge) * smoothstep(0.0, 0.06, nase) * mix(0.35, 1.0, smoothstep(0.55, 0.20, q.z));
 	r.z = max(r.z, 0.012 * am_mund);
 	if (r.y == M_MUND || r.y == M_ZUNGE) {
@@ -147,6 +224,8 @@ vec3 kopf(vec3 p) {
 	float innen = ell(oq - vec3(0.0, -0.01, 0.075), vec3(0.230, 0.235, 0.055));
 	r = su(r, vec3(ohr, M_FELL, 0.03), 0.05);
 	r = uu(r, vec3(innen, M_OHR, 0.015));
+#elif ART >= 6
+	r = kopfputz(q, s, r);
 #else
 	// Schlappohren, wippen mit j[16].x
 	float seite = sign(q.x);
@@ -194,7 +273,15 @@ vec3 kopf(vec3 p) {
 	vec3 b0 = AUGE_POS + vec3(-0.066, AUGE_R.y + 0.038 + 0.048 * bw + 0.045 * min(bw, 0.0), 0.028);
 	vec3 b1 = AUGE_POS + vec3(0.006, AUGE_R.y + 0.066 + 0.044 * bw, 0.008);
 	vec3 b2 = AUGE_POS + vec3(0.080, AUGE_R.y + 0.032 + 0.032 * bw, -0.045);
-	float br = smin(kapsel(s, b0, b1, 0.014, 0.021), kapsel(s, b1, b2, 0.021, 0.012), 0.02);
+#if ART == 8
+	const vec3 weg = vec3(0.0, 0.055, 0.075);    // sitzt auf dem Augenhügel statt in der Luft
+#else
+	const vec3 weg = vec3(0.0);
+#endif
+	float br = smin(kapsel(s + weg, b0, b1, 0.014, 0.021), kapsel(s + weg, b1, b2, 0.021, 0.012), 0.02);
+#if ART == 9
+	br += step(0.35, j[20].x);     // Helm ist unten: keine Brauen
+#endif
 	r = uu(r, vec3(br, M_BRAUE, 0.0));
 	return r;
 }
@@ -207,12 +294,22 @@ vec3 map(vec3 p) {
 	float rumpf = ell(k, vec3(0.42 / sqrt(q), 0.42 * q, 0.39 / sqrt(q)));
 #elif ART == 1
 	float rumpf = ell(k, vec3(0.335 / sqrt(q), 0.41 * q, 0.31 / sqrt(q)));
+#elif ART == 7
+	float rumpf = ell(k, vec3(0.455 / sqrt(q), 0.43 * q, 0.42 / sqrt(q)));
+#elif ART == 10
+	float rumpf = ell(k, vec3(0.420 / sqrt(q), 0.41 * q, 0.395 / sqrt(q)));
 #else
 	float rumpf = ell(k, vec3(0.365 / sqrt(q), 0.41 * q, 0.335 / sqrt(q)));
 #endif
 	vec3 r = vec3(rumpf, M_FELL, FELL);
 	mat3 kr = dreh(j[1].xyz);
 	const float g = (ART == 2) ? M_GLIED : M_FELL;
+#if ART == 8
+	r.y = M_STOFF;                 // Feuerwehrjacke: Rumpf und Ärmel aus Stoff
+	const float g_arm = M_STOFF;
+#else
+	const float g_arm = g;
+#endif
 #if ART == 2
 	// Panda: dunkles Band über den Schultern
 	if (k.y > 0.13) {
@@ -233,20 +330,59 @@ vec3 map(vec3 p) {
 		pf = smin(pf, length(zq - vec3(0.0, -0.01, 0.215)) - 0.072, 0.035);
 		pf = smin(pf, length(zq - vec3(0.095, -0.015, 0.185)) - 0.064, 0.035);
 		r = su(r, vec3(bein, g, FELL * 0.9), 0.10);
+#if ART == 8
+		// Froschfüße: lange Zehen mit runden Spitzen
+		pf = smin(pf, kapsel(zq, vec3(0.05, -0.03, 0.12), vec3(0.150, -0.045, 0.270), 0.050, 0.062), 0.05);
+		pf = smin(pf, kapsel(fq, vec3(0.0, -0.03, 0.12), vec3(0.0, -0.045, 0.320), 0.050, 0.062), 0.05);
+		r = su(r, vec3(pf, g, 0.0), 0.05);
+#elif ART == 6 || ART == 7
+		r = su(r, vec3(pf, M_PFOTE, 0.012), 0.05);
+#else
 		r = su(r, vec3(pf, g, 0.022), 0.05);
+#endif
 		// Arme mit runden Pfoten
 		vec3 schulter = j[0].xyz + kr * vec3(0.27 * seite, 0.17 * q, 0.02);
 		vec3 hand = j[4 + i].xyz;
 		vec3 ell_b = mix(schulter, hand, 0.52) + kr * vec3(0.05 * seite, -0.03, -0.035);
 		float arm = smin(kapsel(p, schulter, ell_b, 0.105, 0.098), kapsel(p, ell_b, hand, 0.098, 0.105), 0.05);
+#if ART == 6 || ART == 8
+		r = su(r, vec3(arm, g_arm, FELL * 0.8), 0.045);
+		vec3 aus = normalize(hand - ell_b);
+		vec3 qu = normalize(cross(aus, vec3(0.0, 0.0, 1.0)) + vec3(0.001));
+		vec3 hz = p - hand;
+#if ART == 6
+		// große rosa Grabeschaufeln mit Krallen
+		r = su(r, vec3(ell(hz - aus * 0.03, vec3(0.175, 0.165, 0.150)), M_PFOTE, 0.010), 0.03);
+		float kralle = 1e3;
+		for (int z = -1; z <= 1; z++) {
+			vec3 wo = normalize(aus + qu * float(z) * 0.55 + vec3(0.0, 0.0, 0.25));
+			kralle = min(kralle, kapsel(hz, wo * 0.15, wo * 0.265, 0.040, 0.014));
+		}
+		r = uu(r, vec3(kralle, M_ZAHN, 0.0));
+#else
+		// grüne Hand mit drei runden Fingerkuppen
+		float ha = length(hz - aus * 0.05) - 0.128;
+		for (int z = -1; z <= 1; z++) {
+			vec3 wo = normalize(aus + qu * float(z) * 0.75);
+			ha = smin(ha, kapsel(hz, wo * 0.08, wo * 0.215, 0.042, 0.056), 0.03);
+		}
+		r = uu(r, vec3(ha, M_PFOTE, 0.0));
+#endif
+#else
 		arm = smin(arm, length(p - hand) - 0.135, 0.06);
-		r = su(r, vec3(arm, g, FELL * 0.8), 0.045);
+		r = su(r, vec3(arm, g_arm, FELL * 0.8), 0.045);
+#endif
 	}
+#if ART >= 6
+	r = kleidung(p, k, q, r);
+#endif
 	// Schwanz
-#if ART == 2 || ART == 4
+#if ART == 7 || ART == 8 || ART == 9
+	// keiner zu sehen
+#elif ART == 2 || ART == 4
 	r = su(r, vec3(length(p - j[8].xyz) - (ART == 4 ? 0.155 : 0.13), ART == 4 ? M_HELL : M_FELL, ART == 4 ? 0.08 : 0.06), 0.05);
 #else
-	float dick = ART == 0 ? 0.045 : (ART == 1 ? 0.075 : (ART == 5 ? 0.036 : 0.085));
+	float dick = ART == 0 ? 0.045 : (ART == 1 ? 0.075 : (ART == 5 ? 0.036 : (ART == 10 ? 0.040 : 0.085)));
 	float sw = 1e3;
 	for (int i = 8; i < 12; i++) {
 		float t0 = float(i - 8) / 4.0;
@@ -254,7 +390,7 @@ vec3 map(vec3 p) {
 		float r1 = ART == 3 ? mix(dick * 1.15, dick * 0.75, t0 + 0.25) : dick;
 		sw = smin(sw, kapsel(p, j[i].xyz, j[i + 1].xyz, r0, r1), 0.03);
 	}
-	r = su(r, vec3(sw, ART == 5 ? M_OHR : M_FELL, ART == 0 ? 0.022 : (ART == 5 ? 0.012 : 0.05)), 0.05);
+	r = su(r, vec3(sw, ART == 5 || ART == 6 ? M_OHR : M_FELL, ART == 0 ? 0.022 : (ART >= 5 ? 0.012 : 0.05)), 0.05);
 #if ART == 0
 	vec3 qd = normalize(j[12].xyz - j[11].xyz);
 	r = uu(r, vec3(kapsel(p, j[12].xyz, j[12].xyz + qd * 0.13, 0.115, 0.045), M_MAEHNE, 0.07));
@@ -269,7 +405,7 @@ vec3 map(vec3 p) {
 	float falte = 0.010 * sin(atan(tq.x, tq.z) * 9.0 + tq.y * 30.0);
 	float tuch = length(vec2(length(tq.xz * vec2(1.0, 1.06)) - 0.315, tq.y * 0.80)) - 0.105 - falte;
 	// Zipfel vorne
-	vec3 dq = tq - vec3(0.0, -0.06, ART == 2 ? 0.430 : 0.385);
+	vec3 dq = tq - vec3(0.0, -0.06, ART == 2 || ART == 10 ? 0.430 : (ART == 7 ? 0.475 : (ART == 9 ? 0.430 : 0.385)));
 	dq.z += dq.y * 0.12;
 	dq.z += 0.016 * sin(dq.x * 15.0 + 0.6) * smoothstep(0.05, -0.20, dq.y);
 	float zip = smax(abs(dq.z) - 0.012, smax(dq.y - 0.05, abs(dq.x) * 0.80 - (dq.y + 0.25) * 0.72, 0.05), 0.045) * 0.70 - 0.026;
@@ -326,13 +462,28 @@ vec4 auge(vec3 p) {
 	vec3 lid = hex(0xe8d2c4);
 #elif ART == 5
 	vec3 lid = hex(0x9aa2c0);
+#elif ART == 6
+	vec3 lid = hex(0x7a5648);
+#elif ART == 7
+	vec3 lid = hex(0x9ab8ea);
+#elif ART == 8
+	vec3 lid = hex(0x76c84a);
+#elif ART == 9
+	vec3 lid = hex(0xd8ae80);
+#elif ART == 10
+	vec3 lid = hex(0xf4a0b4);
 #else
 	vec3 lid = hex(0xe0a868);
 #endif
 	float zu = j[13].x;
 	float froh = j[16].z;
-	float oben = mix(1.25, -0.35, zu) - 0.18 * u.x * u.x;
-	float unten = mix(-1.25, -0.42, zu);
+#if ART == 8 || ART == 9
+	const float tief = 0.02;       // Wangen verdecken hier das untere Auge: Lidstrich höher
+#else
+	const float tief = -0.35;
+#endif
+	float oben = mix(1.25, tief, zu) - 0.18 * u.x * u.x;
+	float unten = mix(-1.25, tief - 0.07, zu);
 	if (froh > 0.5) {
 		float bogen = smoothstep(0.24, 0.12, abs(u.y - (0.30 - 0.85 * u.x * u.x))) * step(abs(u.x), 0.88);
 		return vec4(mix(lid * (0.86 + 0.28 * fbm(p * 26.0)), ART == 2 ? hex(0xf4f2ff) : hex(0x1a1018), bogen), 0.0);
@@ -375,6 +526,26 @@ vec4 auge(vec3 p) {
 	vec3 iris = mix(hex(0x1c4a34), hex(0x5cc88a), smoothstep(0.35, -0.5, iu.y));
 	float gr = 0.64;
 	float pu = 0.40;
+#elif ART == 6
+	vec3 iris = mix(hex(0x3a2010), hex(0xa8682c), smoothstep(0.35, -0.5, iu.y));
+	float gr = 0.70;
+	float pu = 0.46;
+#elif ART == 7
+	vec3 iris = mix(hex(0x1c3a8a), hex(0x6cc0ff), smoothstep(0.35, -0.5, iu.y));
+	float gr = 0.62;
+	float pu = 0.36;
+#elif ART == 8
+	vec3 iris = mix(hex(0xb05a0c), hex(0xffc83a), smoothstep(0.45, -0.5, iu.y));
+	float gr = 0.62;
+	float pu = 0.38;
+#elif ART == 9
+	vec3 iris = mix(hex(0x2c1a10), hex(0x8a5628), smoothstep(0.35, -0.5, iu.y));
+	float gr = 0.68;
+	float pu = 0.44;
+#elif ART == 10
+	vec3 iris = mix(hex(0x0c5a6a), hex(0x4ad0d8), smoothstep(0.35, -0.5, iu.y));
+	float gr = 0.62;
+	float pu = 0.38;
 #else
 	vec3 iris = mix(hex(0x12406a), hex(0x4aa8e0), smoothstep(0.35, -0.5, iu.y));
 	float gr = 0.60;
@@ -403,6 +574,17 @@ vec4 farbe(vec3 p, vec3 n, float m) {
 	if (m == M_AUGE) {
 		return auge(p);
 	}
+#if ART == 10
+	if (m == M_NASE) {
+		vec3 rq = im_kopf(p) - vec3(0.0, -0.105, 0.0);
+		float loch = smoothstep(1.10, 0.85, length((vec2(abs(rq.x), rq.y) - vec2(0.068, 0.004)) / vec2(0.032, 0.052)));
+		return vec4(mix(hex(0xff8fa8), hex(0x9a2f50), loch), 0.35 * (1.0 - loch));
+	}
+#elif ART == 9
+	if (m == M_NASE) {
+		return vec4(hex(0x2a1c22), 0.62);
+	}
+#endif
 	if (m == M_NASE) {
 		return vec4(ART == 0 ? hex(0x7a3020) : (ART == 1 ? hex(0x3a2440) : (ART >= 4 ? hex(0xf0708a) : hex(0x2a2024))), 0.62);
 	}
@@ -427,6 +609,18 @@ vec4 farbe(vec3 p, vec3 n, float m) {
 	if (m == M_BLATT) {
 		return vec4(hex(0x3f9a3a), 0.35);
 	}
+#if ART >= 6
+	if (m == M_ZAHN) {
+		return vec4(hex(0xfff8e8), 0.45);
+	}
+	if (m == M_LAMPE) {
+		return vec4(mix(hex(0xfff0a0), hex(0xffffff), smoothstep(0.55, 1.0, n.z)), 2.0);
+	}
+	vec4 ding = teilfarbe(p, n, m);
+	if (ding.a >= 0.0) {
+		return ding;
+	}
+#endif
 	if (m == M_OHR) {
 		return vec4(ART == 1 ? hex(0xc98ac0) : hex(0xf7b59a), 0.0);
 	}
@@ -491,6 +685,51 @@ vec4 farbe(vec3 p, vec3 n, float m) {
 		return vec4(hex(0x4a5070), 0.0);
 	}
 	float bauch = smoothstep(0.31, 0.23, length((k - vec3(0.0, -0.05, 0.30)) * vec3(1.0, 0.80, 0.75)));
+#elif ART == 6
+	vec3 fell = mix(hex(0x5a3c30), hex(0x8a6450), smoothstep(-0.4, 0.5, hoehe));
+	vec3 hell = hex(0xe8cdb0);
+	if (m == M_BRAUE) {
+		return vec4(hex(0x2e1a14), 0.0);
+	}
+	float bauch = smoothstep(0.31, 0.23, length((k - vec3(0.0, -0.05, 0.30)) * vec3(1.0, 0.80, 0.75)));
+#elif ART == 7
+	vec3 fell = mix(hex(0xc4d2f0), hex(0xf8faff), smoothstep(-0.5, 0.4, hoehe));
+	vec3 hell = hex(0xc4dcfa);
+	if (m == M_BRAUE) {
+		return vec4(hex(0x8a94c0), 0.0);
+	}
+	float bauch = 0.0;
+	if (am_kopf && q.z > 0.0) {
+		float ge = length((q - vec3(0.0, -0.085, 0.0)).xy / vec2(0.415, 0.330));
+		fell = mix(hex(0x9cc0f0), fell, smoothstep(0.86, 1.12, ge));
+	}
+#elif ART == 8
+	vec3 fell = mix(hex(0x3f9a34), hex(0x8ede52), smoothstep(-0.4, 0.5, hoehe));
+	vec3 hell = hex(0xe8f6b0);
+	if (m == M_BRAUE) {
+		return vec4(hex(0x24601e), 0.0);
+	}
+	float bauch = 0.0;
+	fell = mix(fell, hex(0x3a8f30), smoothstep(0.60, 0.72, rausch(p * 6.5 + 3.0)) * 0.45);   // dunklere Tupfen
+#elif ART == 9
+	vec3 fell = mix(hex(0xb07c4e), hex(0xd8a470), smoothstep(-0.4, 0.5, hoehe));
+	vec3 hell = hex(0xfff2dc);
+	if (am_kopf) {
+		// helles Gesicht, zu den Stacheln hin braun
+		float ge = length((q - vec3(0.0, -0.10, 0.0)).xy / vec2(0.46, 0.40));
+		fell = mix(hex(0xffe6c4), fell, max(smoothstep(0.86, 1.10, ge), step(q.z, 0.0)));
+	}
+	if (m == M_BRAUE) {
+		return vec4(hex(0x5a3420), 0.0);
+	}
+	float bauch = 0.0;
+#elif ART == 10
+	vec3 fell = mix(hex(0xf58aa4), hex(0xffbccb), smoothstep(-0.4, 0.5, hoehe));
+	vec3 hell = hex(0xffd0d8);
+	if (m == M_BRAUE) {
+		return vec4(hex(0xb04a6a), 0.0);
+	}
+	float bauch = 0.0;
 #else
 	vec3 fell = mix(hex(0xd8924c), hex(0xf4c07e), smoothstep(-0.4, 0.5, hoehe));
 	vec3 hell = hex(0xfff6e4);
@@ -519,6 +758,17 @@ vec4 farbe(vec3 p, vec3 n, float m) {
 		float li = smoothstep(0.013, 0.005, abs(q.x)) * smoothstep(-0.215, -0.195, q.y) * step(q.y, -0.10);
 		vec2 b = vec2(abs(q.x) - 0.075, q.y + 0.205);
 		float bogen = smoothstep(0.013, 0.005, abs(length(b) - 0.075)) * step(b.y, 0.012);
+#if ART == 8
+		// breites Froschlächeln
+		li = 0.0;
+		bogen = smoothstep(0.015, 0.006, abs(q.y + 0.215 - 0.95 * q.x * q.x)) * smoothstep(0.40, 0.36, abs(q.x)) * step(0.0, q.z);
+#elif ART == 6 || ART == 9
+		li *= step(q.y, -0.16);
+#elif ART == 10
+		li = 0.0;
+		b = vec2(abs(q.x) - 0.070, q.y + 0.270);
+		bogen = smoothstep(0.013, 0.005, abs(length(b) - 0.070)) * step(b.y, 0.012);
+#endif
 		float zu = 1.0 - smoothstep(0.05, 0.3, j[13].y);
 		vec3 c = mix(hell, hex(0x4a2020), max(li, bogen) * max(zu, li) * 0.85);
 		return vec4(c, 0.0);
@@ -529,6 +779,9 @@ vec4 farbe(vec3 p, vec3 n, float m) {
 		float ba = smoothstep(0.14, 0.02, length(vec2(abs(q.x) - 0.385, q.y + (ART == 2 ? 0.215 : 0.175)))) * step(0.0, q.z);
 		c = mix(c, ART == 1 ? hex(0xd070b8) : hex(0xff8a86), ba * (ART == 2 ? 0.30 : 0.42));
 	}
+#if ART == 8
+	return vec4(c * (0.94 + 0.12 * fleck), 0.42);      // feucht glänzende Haut
+#endif
 	return vec4(c * (0.90 + 0.20 * fleck), 0.0);
 }
 

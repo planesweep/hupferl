@@ -28,6 +28,8 @@ var _muenz_huepfer := 0.0
 var _abr: Dictionary = {}  # Abrechnung am Ende des Levels
 var _abr_t := 0.0
 var _abr_ton := 0
+var _herzen_an := 0
+var _herz_weg := 0.0
 var _boss_rest := 0.0      # läuft dem Lebensbalken des Endgegners hinterher
 
 
@@ -106,6 +108,7 @@ func flash() -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	_boss_rest = move_toward(_boss_rest, 0.0, delta * 0.35)
+	_herz_weg = move_toward(_herz_weg, 0.0, delta * 1.6)
 	_abr_t += delta
 	_muenz_huepfer = move_toward(_muenz_huepfer, 0.0, delta * 4.5)
 	_title_time = maxf(0.0, _title_time - delta)
@@ -133,6 +136,12 @@ func _draw() -> void:
 	_punkte_an = move_toward(_punkte_an, float(m.punkte), maxf(4.0, absf(m.punkte - _punkte_an) * 0.12))
 	_bild(STERN, Vector2(42, 92), 38.0 * (1.0 + 0.25 * clampf((m.punkte - _punkte_an) / 60.0, 0.0, 1.0)), Color.WHITE, sin(_t * 2.0) * 0.12)
 	Fx.text(self, font, Vector2(68, 101), Game.zahl(int(_punkte_an)), 26, Color("fff2b0"))
+	# Sternmünzen dieses Levels
+	for i in m.sternmuenzen:
+		var da: bool = Game.hat_sternmuenze(Game.level_index, i)
+		_bild(MUENZE, Vector2(44 + i * 34, 134), 38.0, Color.WHITE if da else Color(0.10, 0.07, 0.22, 0.45))
+		if da:
+			_bild(STERN, Vector2(44 + i * 34, 134), 21.0)
 	if not _abr.is_empty():
 		_male_abrechnung(font, vp)
 
@@ -158,9 +167,23 @@ func _draw() -> void:
 		draw_circle(pc, 32.0, Color("ffd9a0"), true, -1.0, true)
 		draw_texture_rect_region(PORTRAITS, Rect2(pc - Vector2(32, 32), Vector2(64, 64)), Rect2((m.boss.variant - 1) * 256, 0, 256, 256))
 		draw_arc(pc, 32.0, 0, TAU, 48, Color("ffc42e"), 4.0, true)
+		# Kampfherzen: so viele Treffer gehen noch
+		if m.kampf_herzen < _herzen_an:
+			_herz_weg = 1.0
+		_herzen_an = m.kampf_herzen
+		for i in m.kampf_herzen_max:
+			var hp := Vector2(br.end.x + 36.0 + i * 38.0, br.get_center().y)
+			if i < m.kampf_herzen:
+				# das letzte klopft
+				_bild(HERZ, hp, 42.0 * (1.0 + (0.16 * absf(sin(_t * 7.0)) if m.kampf_herzen == 1 else 0.04 * sin(_t * 4.0 + i))))
+			else:
+				_bild(HERZ, hp, 38.0, Color(0.42, 0.36, 0.60, 0.75))
+				if i == m.kampf_herzen and _herz_weg > 0.0:
+					_bild(HERZ, hp + Vector2(0, -50.0 * (1.0 - _herz_weg)), 42.0 + 30.0 * (1.0 - _herz_weg), Color(1, 1, 1, _herz_weg))
 		Fx.text(self, font, Vector2(40, br.position.y - 12), m.boss.display_name, 28, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, vp.x)
 	else:
 		_boss_rest = 0.0
+		_herzen_an = 0
 
 	# Mitspieler-Plätze
 	var slot_w := 118.0

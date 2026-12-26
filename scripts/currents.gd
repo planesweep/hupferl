@@ -1,5 +1,6 @@
 extends Node2D
 ## Wasserströmung (">" nach rechts, "<" nach links). Schiebt Spieler sanft in eine Richtung.
+## Im Finale ist sie fließender Zuckerguss, der auch über Stufen nach unten läuft: eine Rutsche.
 
 const T := 48
 
@@ -14,6 +15,7 @@ func _ready() -> void:
 	# gezeichnet wird einmal; das Fließen macht shaders/welt/stroemung.gdshader
 	var mat := ShaderMaterial.new()
 	mat.shader = STROEMUNG
+	mat.set_shader_parameter("guss", Game.main.theme_name == "finale")
 	material = mat
 
 
@@ -58,6 +60,11 @@ func _draw() -> void:
 		var d: int = sicht[k]
 		var farbe := Color(1.0 if d > 0 else 0.0, 1.0 if sicht.has(k + Vector2i.UP) else 0.0,
 				1.0 if sicht.has(k + Vector2i.DOWN) else 0.0, 1.0)
+		# über eine Stufe herunter (nur der Zuckerguss malt das)
+		if not sicht.has(k + Vector2i(-d, 0)) and sicht.has(k + Vector2i(-d, -1)):
+			farbe.a -= 0.25
+		if not sicht.has(k + Vector2i(d, 0)) and sicht.has(k + Vector2i(d, 1)):
+			farbe.a -= 0.5
 		var uv := Vector2(1.0 if sicht.has(k + Vector2i.LEFT) else 0.0, 1.0 if sicht.has(k + Vector2i.RIGHT) else 0.0)
 		var r := Rect2(k.x * T, k.y * T, T, T)
 		draw_primitive(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]),

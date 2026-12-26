@@ -20,12 +20,24 @@ static func wolke(parent: Node, pos: Vector2, richtung: Vector2, kraft: float = 
 ## Wer in der Nähe steht, riecht es: Gegner laufen weg, Bewohner lachen, Mitspieler verziehen das Gesicht
 static func riechen(pos: Vector2, wer: Node, weit: float = 130.0) -> void:
 	var baum: SceneTree = Game.main.get_tree()
+	baum.call_group("pupszeugen", "gepupst", wer)   # Geheimräume und versteckte Witze
 	for e in baum.get_nodes_in_group("enemies"):
 		if not e.is_defeated() and e.global_position.distance_to(pos) < weit:
 			e.igitt(pos)
+	for k in baum.get_nodes_in_group("kerzen"):
+		if absf(k.global_position.x - pos.x) < weit and absf(k.global_position.y - pos.y) < weit:
+			k.riecht()
+	for k in baum.get_nodes_in_group("bilder"):
+		if k.global_position.distance_to(pos) < weit * 1.9:
+			k.riecht()
 	for b in baum.get_nodes_in_group("bewohner"):
 		if b.global_position.distance_to(pos) < weit * 1.8:
 			b.riecht()
+	for b in baum.get_nodes_in_group("boss"):
+		if absf(b.global_position.x - pos.x) < weit * 1.4 and absf(b.global_position.y - pos.y) < weit:
+			b.riecht()
 	for p in Game.main.players:
+		if p.visual._spass == "pups":
+			continue   # drückt gerade selbst, sonst käme sein Pups nie heraus
 		if p != wer and p.is_normal() and p.is_on_floor() and absf(p.velocity.x) < 30.0 and p.global_position.distance_to(pos) < weit * 0.8:
 			p.visual.aua()

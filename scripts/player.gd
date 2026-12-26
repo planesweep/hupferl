@@ -295,6 +295,8 @@ func _process_normal(delta: float) -> void:
 		facing = int(signf(inp.x))
 	else:
 		accel = FRICTION if on_floor else AIR_ACCEL * 0.5
+	if Game.main.glatt and on_floor and not swimming and not _auf_brett():
+		accel *= 0.42 if inp.x != 0.0 else 0.16   # Eis: anfahren dauert, bremsen erst recht
 	velocity.x = move_toward(velocity.x, target, accel * delta)
 
 	if swimming:
@@ -327,6 +329,13 @@ func _process_normal(delta: float) -> void:
 			velocity.y *= 0.5
 	_prev_jump = inp.jump
 
+	var auf: float = Game.main.aufwind_at(global_position + Vector2(0, -8.0))
+	if auf > 0.0 and velocity.y > -430.0 * auf:
+		# Aufwind: trägt hoch, ganz oben schwebt man
+		velocity.y = move_toward(velocity.y, -430.0 * auf, 6400.0 * delta)
+		_air_flaps = 0
+		_luft_pupse = 0
+		coyote = 0.1          # aus dem Wind heraus darf man abspringen
 	var fall_speed := velocity.y
 	var push: float = Game.main.current_at(global_position + Vector2(0, -body_size().y * 0.5)) * CURRENT_SPEED
 	velocity.x += push
@@ -349,7 +358,7 @@ func _process_normal(delta: float) -> void:
 	if now_floor:
 		kette = 0
 		_safe_timer += delta
-		if _safe_timer > 0.3:
+		if _safe_timer > 0.3 and _fester_boden():
 			_safe_pos = global_position
 	else:
 		_safe_timer = 0.0
@@ -363,6 +372,18 @@ func _process_normal(delta: float) -> void:
 		Fx.burst(get_parent(), global_position, Color(2.0, 0.8, 0.2), 14, 260.0, 7.0, 500.0, 0.6)
 	elif global_position.y > Game.main.level_size.y + 120.0 or Game.main.is_lava_at(global_position + Vector2(0, -8)):
 		_fell_down()
+
+
+## Steht die Figur auf etwas, das gleich auch noch da ist? (nicht auf Taktstein, Wackelbrett oder fahrendem Brett)
+func _fester_boden() -> bool:
+	var fest := false
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		if c.get_normal().y < -0.7:
+			if c.get_collider() is AnimatableBody2D or c.get_collider().is_in_group("wechselhaft"):
+				return false
+			fest = true
+	return fest
 
 
 ## Leuchtfarbe je Gegenstand
@@ -547,6 +568,15 @@ func _swim(delta: float, inp: Dictionary) -> void:
 			Fx.burst(get_parent(), global_position + Vector2(0, -body_size().y), Color(1, 1, 1, 0.7), 3, 60.0, 4.0, -150.0, 0.6)
 
 
+## Holz und Taktsteine sind nicht glatt
+func _auf_brett() -> bool:
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		if c.get_normal().y < -0.7 and c.get_collider() is Node and c.get_collider().is_in_group("oneway"):
+			return true
+	return false
+
+
 func _check_bumps() -> void:
 	# Mit dem Kopf gegen einen Block gestoßen?
 	for i in get_slide_collision_count():
@@ -567,7 +597,10 @@ func _shoot() -> void:
 	s.add_to_group("shots_%d" % slot)
 	get_parent().add_child(s)
 	s.global_position = global_position + Vector2(facing * 26.0, -body_size().y * 0.55)
-	Sfx.play("shoot", randf_range(0.95, 1.1), -3.0)
+	if s.schnee:
+		Sfx.play("throw", randf_range(1.2, 1.4), -4.0)
+	else:
+		Sfx.play("shoot", randf_range(0.95, 1.1), -3.0)
 	visual.squash(1.12, 0.9)
 	visual.werfen()
 
@@ -703,7 +736,8 @@ func _pop(target: Node2D) -> void:
 	_prev_jump = true
 	jump_buffer = 0.0
 	coyote = 0.0
-	_safe_pos = target.global_position
+	# lieber dorthin, wo der andere zuletzt fest stand: gerade springt er vielleicht über eine Grube
+	_safe_pos = target._safe_pos if target._safe_pos.distance_to(target.global_position) < 500.0 else target.global_position
 	Sfx.play("pop")
 	Effekte.ring(get_parent(), global_position + Vector2(0, -28), Color(0.7, 0.95, 1.0, 0.8), 84.0)
 	Effekte.teilchen(get_parent(), global_position + Vector2(0, -28), Color(0.85, 1.0, 1.0, 0.95), {"bild": "blase", "n": 14, "tempo": 260.0, "groesse": 13.0, "zeit": 0.6, "schwere": 420.0, "flaeche": 26.0})

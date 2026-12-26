@@ -6,11 +6,13 @@ const Drehung := preload("res://scripts/drehung.gd")
 
 
 static func pose(figur: String, anim: String, i: int) -> PackedVector4Array:
+	if figur == "papabild":
+		return _papabild(i)
 	if not FigurAnim.BOSS.has(figur):
 		# Zubehör: nur ein gleichmäßiger Flügelschlag
 		var w := TAU * i / (8.0 if anim != "drehen" else 6.0)
 		var leer := _leer()
-		leer[0] = Vector4(sin(w), cos(w), i, 0)     # z = Nummer des Musters (Ostereier)
+		leer[0] = Vector4(sin(w), cos(w), i, 0)     # z = Nummer des Bildes
 		return leer
 	var d: Dictionary = FigurAnim.BOSS[figur].anim[anim]
 	var n: int = d.n
@@ -61,6 +63,17 @@ static func _drehen(figur: String, a: float, i: int) -> PackedVector4Array:
 static func _leer() -> PackedVector4Array:
 	var j := PackedVector4Array()
 	j.resize(32)
+	return j
+
+
+## Papa auf dem Bild im Schloss: nur die Augen wandern (0 = ganz links ... 8 = ganz rechts), 9 lacht, 10 rümpft die Nase
+static func _papabild(i: int) -> PackedVector4Array:
+	var j := _papa("mund" if i == 9 else ("aua" if i == 10 else "schweben"), 0.0, 0.75)
+	if i < 9:
+		var x := (i - 4) / 4.0
+		j[0].w = 0.75
+		j[1] = Vector4(0.03, 0.10 * x, 0, 0)
+		j[2] = Vector4(0.44 * x, -0.10, 0, 0)
 	return j
 
 

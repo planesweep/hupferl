@@ -1,9 +1,11 @@
 extends RefCounted
-## Gelenke und Bewegungen der vier Spielfiguren und der Bewohner (art 4 Hase, 5 Maus). pose() liefert die 32 Werte "j" für held.gdshaderinc:
+## Gelenke und Bewegungen der vier Spielfiguren und der Bewohner (art 4 Hase, 5 Maus, 6 Maulwurf, 7 Yeti, 8 Frosch, 9 Igel, 10 Schwein).
+## pose() liefert die 32 Werte "j" für held.gdshaderinc:
 ##   0 Rumpf (xyz, w = Streckung)   1 Rumpf-Drehung      2 Kopf   3 Kopf-Drehung
 ##   4/5 Hand links/rechts          6/7 Fuß links/rechts (w = Kippen)
 ##   8-12 Schwanz                   13 Lid zu, Mund auf, Blick x, Blick y
 ##   14 Tuchknoten  15 Tuchende (w = Flattern)   16 Ohren, Ohren gegengleich, frohe Augen, Brauen
+##   20/21 Strickzeug, Helm, Holzschwert (siehe bewohner_teile.gdshaderinc)
 
 const FigurAnim := preload("res://scripts/figur_anim.gd")
 const Drehung := preload("res://scripts/drehung.gd")
@@ -12,7 +14,10 @@ const Drehung := preload("res://scripts/drehung.gd")
 ## Blickwinkel je Bewegung: im Lauf mehr von der Seite, damit man die Schritte sieht
 const WINKEL := {"stehen": 0.74, "blinzeln": 0.74, "gehen": 0.92, "rennen": 1.02, "sprung": 0.86, "landen": 0.82,
 		"schwimmen": 1.05, "tanzen": 0.45, "wurf": 0.95, "schweben": 0.62, "winken": 0.42, "gag": 0.55, "aua": 0.55,
-		"klatsch": 1.05, "platt": 0.50, "pups": 1.12, "drehen": 0.88, "drehen_lauf": 1.02, "drehen_luft": 0.86, "drehen_wasser": 1.05, "drehen_flug": 0.74}
+		"klatsch": 1.05, "platt": 0.50, "pups": 1.12, "drehen": 0.88, "drehen_lauf": 1.02, "drehen_luft": 0.86, "drehen_wasser": 1.05, "drehen_flug": 0.74,
+		"graben": 0.55, "husten": 0.80, "kuscheln": 0.45, "niesen": 1.05, "verstecken": 0.62, "werfen": 0.50}
+## Welchen Tanz tanzen die Bewohner? 0 Disco, 1 Pirouette, 2 Bauch-Wackeln, 3 Hüpfen (Spielfiguren: ihre eigene Nummer)
+const TANZ := {4: 0, 5: 1, 6: 3, 7: 2, 8: 3, 9: 0, 10: 1}
 ## Umdrehen im Flug-Level: Leo und Panti stehen, Pandi sitzt und mampft, Wuffi fliegt wie ein Superhund
 const FLUG_POSE := [["stehen", 0], ["stehen", 0], ["gag", 8], ["schwimmen", 0]]
 
@@ -44,7 +49,7 @@ static func pose(art: int, anim: String, i: int) -> PackedVector4Array:
 			"drehen_flug":
 				anim = FLUG_POSE[art][0]
 				i += FLUG_POSE[art][1]
-	var n: int = FigurAnim.HELD[anim].n
+	var n: int = FigurAnim.HELD[anim].n if FigurAnim.HELD.has(anim) else FigurAnim.BEWOHNER_EXTRA[FigurAnim.BEWOHNER_NAMEN[art - 4]][anim].n
 	var f := float(i) / float(n)          # für Schleifen
 	var k := float(i) / maxf(1.0, n - 1)  # für einmalige Abläufe
 	var a := TAU * f
@@ -74,6 +79,10 @@ static func pose(art: int, anim: String, i: int) -> PackedVector4Array:
 	var dreh := 0.0           # Drehung um die eigene Achse
 	var bambus := Vector4.ZERO
 	var bambus_r := Vector3.UP
+	var helm := 0.0           # Igel: 1 = Helm über die Augen gerutscht
+	var helm_kipp := 0.0
+	var schwert := Vector3(-0.30, 1.0, 0.35)
+	var klapper := 0.0        # Yeti: Nadeln
 
 	match anim:
 		"stehen", "blinzeln":
@@ -231,7 +240,7 @@ static func pose(art: int, anim: String, i: int) -> PackedVector4Array:
 			mund = 0.9
 			braue = 1.0
 			wedel = sin(a * 2.0)
-			match art % 4:
+			match TANZ.get(art, art):
 				0:
 					# Leo: Disco! Arm schräg hoch, Hüfte raus, Takt wechselt
 					var s := signf(sin(a)) * pow(absf(sin(a)), 0.35)
@@ -402,6 +411,102 @@ static func pose(art: int, anim: String, i: int) -> PackedVector4Array:
 				hr = Vector3(-0.10 + z, 0.42, 0.66)
 				froh = 1.0
 				kd = Vector3(-0.08, 0.0, 0.08 + z * 0.5)
+		"graben":
+			# Buddel: Schaufelpfoten im Wechsel, Kopf nach unten
+			rd = Vector3(0.42, 0.10 * sin(a), 0)
+			rumpf.y += 0.05 * absf(sin(a))
+			kd = Vector3(0.16, 0.06 * sin(a), 0.05 * sin(a))
+			hl = Vector3(0.32, 0.18 + 0.30 * sin(a), 0.50 + 0.10 * cos(a))
+			hr = Vector3(-0.32, 0.18 - 0.30 * sin(a), 0.50 - 0.10 * cos(a))
+			mund = 0.5
+			braue = -0.4
+			wedel = sin(a * 2.0)
+		"husten":
+			# Buddel: hust, hust! Pfote vor dem Mund, Augen zu
+			var z: float = [0.2, 1.0, 0.5, 0.2, 1.0, 0.5, 0.1, 0.0, 0.0, 0.0][i]
+			rd = Vector3(0.06 + 0.34 * z, 0.0, 0.0)
+			kd = Vector3(0.20 * z, 0.0, 0.04)
+			rumpf.y -= 0.05 * z
+			streck = 1.0 - 0.06 * z
+			hr = Vector3(-0.12, 0.24, 0.64)
+			hl = Vector3(0.40, -0.14, 0.26)
+			lid = 1.0 if i < 7 else [0.5, 1.0, 0.3][i - 7]
+			mund = [0.4, 1.3, 0.8, 0.4, 1.3, 0.8, 0.4, 0.5, 0.5, 0.5][i]
+			braue = 1.2
+			ohr = 0.4 * z
+		"kuscheln":
+			# Oma Yeti: Arme weit auf, komm her!
+			var s := sin(a)
+			rd = Vector3(-0.06, 0.0, 0.09 * s)
+			kd = Vector3(0.04, 0.0, 0.10 * s)
+			rumpf.y += 0.03 * absf(s)
+			hl = Vector3(0.64, 0.24 + 0.05 * s, 0.46)
+			hr = Vector3(-0.64, 0.24 - 0.05 * s, 0.46)
+			mund = 0.95
+			braue = 0.9
+			froh = 1.0 if i >= 4 and i <= 9 else 0.0
+			ohr = 0.3 * s
+		"niesen":
+			# Löschi: ha ... ha ... HATSCHI!
+			if i < 8:
+				var t: float = [0.15, 0.40, 0.25, 0.55, 0.40, 0.75, 0.95, 1.0][i]
+				rd = Vector3(-0.24 * t, 0, 0)
+				kd = Vector3(-0.42 * t, 0, 0.04)
+				streck = 1.0 + 0.07 * t
+				hl = Vector3(0.52, 0.18 * t, 0.34)
+				hr = Vector3(-0.52, 0.18 * t, 0.34)
+				lid = 0.85 * t
+				mund = 0.25 + 0.65 * t
+				braue = 1.5 * t
+			elif i < 11:
+				var t: float = [1.0, 1.0, 0.8][i - 8]
+				rd = Vector3(0.46 * t, 0, 0)
+				kd = Vector3(0.10 * t, 0, 0.02 * (i % 2))
+				kopf = Vector3(0, 0.70, 0.16)
+				rumpf += Vector3(0, -0.05, 0.05)
+				hl = Vector3(0.50, -0.10, -0.24)
+				hr = Vector3(-0.50, -0.10, -0.24)
+				lid = 1.0
+				mund = 1.35
+				braue = -0.6
+				wind = 0.6
+			else:
+				var t: float = [0.5, 0.2, 0.0][i - 11]
+				rd = Vector3(0.20 * t, 0, 0)
+				lid = [1.0, 0.0, 0.0][i - 11]
+				mund = 0.5
+				braue = 1.5
+		"verstecken":
+			# Ritter Igel: Helm runter, klein machen, zittern (ab Bild 4 Schleife)
+			var t: float = [0.25, 0.70, 1.0, 1.0][i] if i < 4 else 1.0
+			var z := (0.022 if i % 2 == 0 else -0.022) * (1.0 if i >= 3 else 0.0)
+			helm = t
+			helm_kipp = 0.10 * z / 0.022 * 0.3 if i >= 3 else 0.0
+			streck = 1.0 - 0.16 * t
+			rumpf += Vector3(z, -0.14 * t, 0)
+			rd = Vector3(0.16 * t, 0, z)
+			kopf = Vector3(0, 0.72 - 0.13 * t, 0.07)
+			kd = Vector3(0.10 * t, 0, z * 2.0)
+			hl = Vector3(lerpf(0.40, 0.20, t), lerpf(-0.13, 0.08, t), lerpf(0.17, 0.48, t))
+			hr = Vector3(lerpf(-0.40, -0.30, t), lerpf(-0.13, 0.12, t), lerpf(0.17, 0.36, t))
+			schwert = Vector3(0.50, 1.0, 0.20)
+			mund = 0.0 if i > 1 else 0.6
+			fl.x = 0.15
+			fr.x = -0.15
+		"werfen":
+			# Schweini: Schwung holen und hoch damit
+			var t: float = [0.5, 1.0, 0.6, -0.6, -1.0, -0.9, -0.5, -0.2][i]
+			rumpf.y += -0.10 * maxf(0.0, t) + 0.09 * maxf(0.0, -t)
+			streck = 1.0 - 0.09 * t
+			rd = Vector3(0.20 * maxf(0.0, t) - 0.08 * maxf(0.0, -t), 0, 0)
+			kd = Vector3(-0.26 * maxf(0.0, -t), 0, 0.04)
+			var hoch := clampf(-t * 1.4, 0.0, 1.0)     # Arme neben dem Kopf hoch, sonst verdeckt er sie
+			hl = Vector3(lerpf(0.28, 0.66, hoch), lerpf(-0.16, 0.46, hoch), lerpf(0.50, 0.30, hoch))
+			hr = Vector3(lerpf(-0.28, -0.66, hoch), lerpf(-0.16, 0.46, hoch), lerpf(0.50, 0.42, hoch))
+			mund = 0.4 if t > 0.0 else 1.0
+			braue = 1.0
+			blick = Vector2(-0.04, -0.16 if t > 0.0 else 0.26)
+			ohr = -0.7 * t
 		"wurf":
 			var t: float = [0.0, 0.7, 1.0][i]
 			rd = Vector3(0.10 * t, lerpf(-0.35, 0.40, t), 0)
@@ -451,6 +556,14 @@ static func pose(art: int, anim: String, i: int) -> PackedVector4Array:
 		wedel = 1.7 * b
 		ohr2 += 0.35 * b
 		wind = maxf(wind, 0.55 * b)
+	if art == 7:
+		# Oma strickt immer: im Stehen mit beiden Händen, sonst hält sie das Strickzeug links
+		klapper = sin(a * 3.0)
+		if anim in ["stehen", "blinzeln", "gehen"]:
+			hl = Vector3(0.30, 0.03 + 0.030 * klapper, 0.46)
+			hr = Vector3(-0.30, 0.03 - 0.030 * klapper, 0.46)
+			kd.x += 0.10
+			blick = Vector2(0.0, -0.10) if anim == "stehen" and i > 5 else blick
 	var kr := Basis.from_euler(rd, EULER_ORDER_YXZ)
 	var j := PackedVector4Array()
 	j.resize(32)
@@ -465,12 +578,18 @@ static func pose(art: int, anim: String, i: int) -> PackedVector4Array:
 	j[7] = fr
 	# Schwanz: Kette ab dem Po
 	var p0 := rumpf + kr * Vector3(0, -0.20, -0.30)
-	if art == 2 or art == 4:
+	if art == 10:
+		# Ringelschwanz
+		for q in range(8, 13):
+			var u := (q - 8) / 4.0
+			var w := u * TAU * 1.15 + 0.4 + 0.25 * wedel
+			j[q] = _v(rumpf + kr * Vector3(0.115 * cos(w) - 0.05, -0.10 + 0.115 * sin(w), -0.36 - 0.20 * u))
+	elif art == 2 or art == 4:
 		j[8] = _v(rumpf + kr * Vector3(0, -0.18, -0.40))
 		for q in range(9, 13):
 			j[q] = j[8]
 	else:
-		var lang: float = [0.72, 1.05, 1.0, 0.52][art % 4]
+		var lang: float = 0.34 if art == 6 else [0.72, 1.05, 1.0, 0.52][art % 4]
 		var pt := p0
 		j[8] = _v(pt)
 		for q in 4:
@@ -492,6 +611,13 @@ static func pose(art: int, anim: String, i: int) -> PackedVector4Array:
 	j[17] = Vector4(schwindel, schielen, dreh, f * 2.0)
 	j[18] = bambus
 	j[19] = _v(bambus_r)
+	if art == 7:
+		var mitte := (hl + hr) * 0.5 + Vector3(0, 0.05, 0.10) if anim in ["stehen", "blinzeln", "gehen"] else hl + Vector3(0.02, 0.02, 0.14)
+		j[20] = _v(rumpf + kr * mitte, 1.0)
+		j[21] = Vector4(klapper, a, 0, 0)
+	elif art == 9:
+		j[20] = Vector4(helm, helm_kipp, 0, 0)
+		j[21] = _v(kr * schwert, 1.0)
 	return j
 
 

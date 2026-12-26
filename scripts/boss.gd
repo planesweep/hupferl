@@ -1,38 +1,38 @@
 extends CharacterBody2D
-## Endgegner. Im Level "K", die Art steht im Level-Kopf (; boss=1 bis 4).
-##   1 = König Grumpel   (läuft, springt, Bodenwellen rollen los; danach kurz schwindelig = Chance!)
-##   2 = Frost-Grumpel   (wirft Schneebälle, rutscht durch die Arena und knallt an die Wand = Chance!)
-##   3 = Sturmvogel      (fliegt oben, stürzt herab und ruht kurz am Boden)
-##   4 = Vulkan-König    (springt UND wirft Feuerbälle, ruft Helfer)
-##   5 = Krake Krakus    (unter Wasser: schwimmt, spritzt Tinte, sinkt zum Ausruhen auf den Boden)
-##   6 = Schattendrache  (fliegt, speit Feuer, stürzt herab und ruht kurz)
-##   7 = Papa-Kopf       (als Knetfigur: schwebt, spuckt Feuer aus dem Mund, schießt aus
-##                        den Augen, plumpst in den Boden. Wer draufhüpft, bei dem kneift er die Augen zu.)
+## Endgegner: Körper, Bild, Lebenspunkte und Treffer. Im Level "K", die Art steht im Level-Kopf (; boss=1 bis 7).
+## Welcher Angriff wann kommt, entscheidet das Hirn: scripts/boss_hirn.gd und boss_hirn_*.gd.
+##   1 = König Grumpel, 2 = Frost-Grumpel, 3 = Sturmvogel, 4 = Vulkan-König, 5 = Krake Krakus, 6 = Schattendrache, 7 = Papa-Kopf
 ## Die Bilder rechnet das Studio (tools/studio/boss_studio.gd) nach art/figuren/boss_*.png.
-## Draufspringen = 2 Schaden, Seifenblase = 1 Schaden.
-## Wie schwer sie wirklich sind, misst tools/test_schwierigkeit.gd. Nach einem Treffer bringen sich die Grumpels mit einem Satz
-## in Sicherheit, damit man nicht auf ihnen herumhüpfen kann, bis sie umfallen.
+##
+## Draufspringen tut nur weh, wenn er schwindelig ist oder ausruht (gelber Pfeil über dem Kopf). Sonst macht es "Dong!" und man prallt ab.
+## Bei Leicht zählt jeder Sprung, im richtigen Moment 3 statt 2 Schaden. Draufspringen = 2 Schaden, Seifenblase oder Feuerball = 1 (sonst prallen sie ab, nach vier Stück
+## zählt es trotzdem einmal). Wer ihn beim Ausholen anpupst, bringt ihn einmal je Phase aus dem Konzept.
+## Drei Phasen (volle, zwei Drittel, ein Drittel der Lebenspunkte), jede bringt einen neuen Angriff.
+## Wie schwer das wirklich ist, misst tools/test_schwierigkeit.gd.
 
 const Fx := preload("res://scripts/fx.gd")
 const Effekte := preload("res://scripts/effekte.gd")
 const ProjectileScript := preload("res://scripts/boss_projectile.gd")
-const WelleScript := preload("res://scripts/boss_welle.gd")
 const Pups := preload("res://scripts/pups.gd")
-const EnemyScript := preload("res://scripts/enemy.gd")
 const PlayerVisual := preload("res://scripts/player_visual.gd")
 const FigurAnim := preload("res://scripts/figur_anim.gd")
 const Drehung := preload("res://scripts/drehung.gd")
+const HIRNE := {1: preload("res://scripts/boss_hirn_grumpel.gd"), 2: preload("res://scripts/boss_hirn_grumpel.gd"), 4: preload("res://scripts/boss_hirn_grumpel.gd"),
+		3: preload("res://scripts/boss_hirn_flieger.gd"), 6: preload("res://scripts/boss_hirn_flieger.gd"), 5: preload("res://scripts/boss_hirn_krake.gd"),
+		7: preload("res://scripts/boss_hirn_papa.gd")}
 const BossShader := preload("res://shaders/figuren/boss.gdshader")
 const BILDER := {1: "grumpel", 2: "frost", 3: "vogel", 4: "vulkan", 5: "krake", 6: "drache", 7: "papa"}
 
+## hp = Leben bei Leicht, Normal und Schwer (ein Sprung kostet 2). Ausgemessen mit tools/test_schwierigkeit.gd:
+## Normal etwa 6 Versuche, Schwer etwa 10, bei Leicht klappt es meist beim ersten Mal
 const CONFIG := {
-	1: {"name": "König Grumpel", "hp": 8, "size": Vector2(100, 86), "scale": 2.7},
-	2: {"name": "Frost-Grumpel", "hp": 8, "size": Vector2(100, 86), "scale": 2.7},
-	3: {"name": "Sturmvogel", "hp": 10, "size": Vector2(110, 80), "scale": 3.2},
-	4: {"name": "Vulkan-König", "hp": 12, "size": Vector2(116, 100), "scale": 3.1},
-	5: {"name": "Krake Krakus", "hp": 8, "size": Vector2(110, 96), "scale": 3.0},
-	6: {"name": "Schattendrache", "hp": 8, "size": Vector2(150, 200), "scale": 0.72},
-	7: {"name": "Papa-Kopf", "hp": 12, "size": Vector2(170, 265), "scale": 0.43},
+	1: {"name": "König Grumpel", "hp": [6, 12, 12], "size": Vector2(100, 86), "scale": 2.7},
+	2: {"name": "Frost-Grumpel", "hp": [8, 12, 16], "size": Vector2(100, 86), "scale": 2.7},
+	3: {"name": "Sturmvogel", "hp": [7, 18, 26], "size": Vector2(110, 80), "scale": 3.2},
+	4: {"name": "Vulkan-König", "hp": [8, 12, 14], "size": Vector2(116, 100), "scale": 3.1},
+	5: {"name": "Krake Krakus", "hp": [6, 12, 14], "size": Vector2(110, 96), "scale": 3.0},
+	6: {"name": "Schattendrache", "hp": [8, 14, 22], "size": Vector2(150, 200), "scale": 0.72},
+	7: {"name": "Papa-Kopf", "hp": [12, 16, 22], "size": Vector2(170, 265), "scale": 0.43},
 }
 
 ## Papa-Kopf: Maße in Spielpixeln, Augen und Mund in Studio-Einheiten (x nach rechts, y nach oben, Kinn = 0)
@@ -54,53 +54,50 @@ var dir := -1.0
 
 var _size := Vector2(100, 86)
 var _scale := 2.7
+var phase := 1             # 1 bis 3
+var angriffe := 0          # gezählt, damit er sich zu mehreren abwechselnd jeden vornimmt
+var drehung := 0.0         # Kugelrolle und Zittern (Bogenmaß)
+var _hirn: RefCounted
 var _t := 0.0
-var _action_t := 2.0
 var _invuln := 0.0
-var _blitz := 0.0         # heller Schein nach einem Treffer, klingt weich ab
+var sanft := 0.0           # so lange schubst er nur, statt weh zu tun
+var _blitz := 0.0          # heller Schein nach einem Treffer, klingt weich ab
 var _dizzy := 0.0
-var _windup := 0.0
 var _dead := false
 var _dead_t := 0.0
 var _was_air := false
 var _floor_y := 0.0
-var _state := "fly"
-var _dive_target := Vector2.ZERO
-var _rest_t := 0.0
-var _feather_t := 1.0
-var _next_action := "jump"
-var _swim_t := 0.0
-var _count := 0
-var _breath_n := 0
-var _breath_t := 0.0
+var _wut := 0.0            # Wutanfall zwischen zwei Phasen: Sekunden
+var _abgeprallt := 0       # Seifenblasen und Feuerbälle auf den Dickschädel
+var _umsonst := 0          # so oft ist jemand vergeblich draufgesprungen
+var _gepupst := 0          # Phase, in der ihn schon ein Pups aus dem Konzept gebracht hat
+var _gesagt := {}
+var _alle_weg := false     # alle Spieler sind in Blasen
+var _alt_pos := Vector2.ZERO
+var _sicht_v := Vector2.ZERO
+var _dong_t := 0.0
 var _bild: Sprite2D
 var _mat: ShaderMaterial
-var _hinten: Node2D       # Schatten und Schein hinter der Figur
-var _vorne: Node2D        # Glut, Sternchen
+var _hinten: Node2D        # Schatten und Schein hinter der Figur
+var _vorne: Node2D         # Glut, Sternchen
 var _daten: Dictionary = {}
 var _anim := ""
-var _anim_t := 0.0        # läuft in Bildern
-var _blick := -1.0        # Umdrehen, siehe scripts/drehung.gd
-var _nachwurf := 0.0      # Arm schwingt nach dem Werfen durch
-var _spritz := 0.0        # Krake spritzt gerade
+var _anim_t := 0.0         # läuft in Bildern
+var _blick := -1.0         # Umdrehen, siehe scripts/drehung.gd
+var _spritz := 0.0         # Krake spritzt gerade
 var _aufprall := 0.0
-var _jaw := 0.0         # 0 = Mund zu, 1 = ganz offen
-var _eyes_shut := 0.0   # Sekunden, die die Augen noch zugekniffen sind
-var _glow := 0.0        # Augen glühen (0..1)
-var _sink := 0.0        # so tief steckt der Kopf im Boden (Pixel)
-var _squash := 0.0      # Plattdrück-Wackeln nach einem Treffer
-var _volley := 0
-var _spruenge := 0      # so viele Sprünge kommen gleich noch hinterher
-var _satz := false      # nach einem Treffer: mit einem Satz in Sicherheit
-var _ansturm := 0.0     # Frost-Grumpel rutscht gerade
-var _kette_lief := false
+var _jaw := 0.0            # 0 = Mund zu, 1 = ganz offen
+var _eyes_shut := 0.0      # Sekunden, die die Augen noch zugekniffen sind
+var _glow := 0.0           # Augen glühen (0..1)
+var _sink := 0.0           # so tief steckt der Kopf im Boden (Pixel)
+var _squash := 0.0         # Plattdrück-Wackeln nach einem Treffer
 var _tempo := 1.0
 
 
 func _ready() -> void:
 	var cfg: Dictionary = CONFIG.get(variant, CONFIG[1])
 	display_name = cfg.name
-	max_hp = Game.boss_leben(cfg.hp)
+	max_hp = _leben()
 	hp = max_hp
 	_size = cfg.size
 	_scale = cfg.scale
@@ -130,6 +127,7 @@ func _ready() -> void:
 	_vorne = Node2D.new()
 	_vorne.draw.connect(_male_vorne)
 	add_child(_vorne)
+	_hirn = HIRNE.get(variant, HIRNE[1]).new(self)
 	_floor_y = global_position.y
 	_spiele("schweben" if variant == 7 else ("schwimmen" if variant == 5 else ("fliegen" if variant in [3, 6] else "stehen")))
 	if variant == 7:
@@ -137,29 +135,72 @@ func _ready() -> void:
 		_sink = PAPA_H * 0.5
 
 
+func _leben() -> int:
+	return Game.boss_leben(CONFIG.get(variant, CONFIG[1]).hp[Game.schwierigkeit])
+
+
 func activate() -> void:
 	active = true
 	# jetzt erst steht fest, wie viele mitspielen
-	max_hp = Game.boss_leben(CONFIG[variant].hp)
+	max_hp = _leben()
 	hp = max_hp
 	_tempo = Game.boss_tempo()
 	_floor_y = global_position.y
-	_action_t = 1.8
-	if variant == 3 or variant == 6:
-		_state = "rise"
-	elif variant == 5:
-		_state = "swim"
-	elif variant == 7:
-		_state = "emerge"
-		Sfx.papa("start", "kuckuck", 1.0, 0.0, true)
+	_alt_pos = global_position
+	_hirn.starte()
 
 
-func _phase2() -> bool:
-	return hp <= max_hp / 2
+## Zum Testen und nach einem Treffer: in eine Phase wechseln
+func starte_phase(n: int) -> void:
+	phase = clampi(n, 1, 3)
+	hp = mini(hp, ceili(max_hp * [1.0, 0.66, 0.33][phase - 1]))
 
 
-func _target() -> Node2D:
-	return Game.main.nearest_alive_player(global_position)
+## Was die anderen über ihn wissen dürfen (Anzeige, Test-Spieler)
+func offen() -> bool:
+	return not _dead and _wut <= 0.0 and _hirn.offen()
+
+
+func zustand() -> String:
+	return _hirn.zug
+
+
+func landeplatz() -> Variant:
+	return _hirn.landeplatz()
+
+
+func tempo_sichtbar() -> Vector2:
+	return _sicht_v
+
+
+func schwebt() -> bool:
+	return variant in [3, 5, 6, 7]
+
+
+func am_boden() -> bool:
+	return schwebt() or is_on_floor()
+
+
+## Hat er das schon einmal gesagt? Hinweise kommen nur einmal je Kampf
+func sage_einmal(was: String, text: String) -> void:
+	if not _gesagt.has(was):
+		_gesagt[was] = true
+		Game.main.hud.toast(text, Color("ffd23b"))
+
+
+func schwindlig(sekunden: float) -> void:
+	velocity.x = 0.0
+	_dizzy = Game.boss_pause(sekunden)
+	_pupst()
+
+
+func erschuettert() -> void:
+	Game.main.camera.shake(8.0, 0.35)
+	Sfx.play("shake")
+	Sfx.play("boss_stampf", 1.08 - 0.05 * phase, -5.0 + phase)      # je wütender, desto schwerer
+	Fx.dust(get_parent(), Vector2(global_position.x - 45.0, _floor_y))
+	Fx.dust(get_parent(), Vector2(global_position.x + 45.0, _floor_y))
+	_aufprall = 0.16
 
 
 func _bounds() -> Vector2:
@@ -171,6 +212,8 @@ func _bounds() -> Vector2:
 func _physics_process(delta: float) -> void:
 	_t += delta
 	_invuln = maxf(0.0, _invuln - delta)
+	_dong_t = maxf(0.0, _dong_t - delta)
+	sanft = maxf(0.0, sanft - delta)
 	_eyes_shut = maxf(0.0, _eyes_shut - delta)
 	_squash = maxf(0.0, _squash - delta)
 	_zeige(delta)
@@ -184,15 +227,52 @@ func _physics_process(delta: float) -> void:
 		return
 	if not active or Game.main.completing:
 		return
-	match variant:
-		1: _ai_jumper(delta)
-		2: _ai_thrower(delta)
-		3: _ai_flyer(delta)
-		5: _ai_kraken(delta)
-		6: _ai_dragon(delta)
-		7: _ai_papa(delta)
-		_: _ai_final(delta)
+	_pause_machen()
+	if _wut > 0.0:
+		_wueten(delta)
+	else:
+		_hirn.tick(delta)
+	_sicht_v = (global_position - _alt_pos) / maxf(delta, 0.001)
+	_alt_pos = global_position
 	_check_players()
+
+
+## Sind alle in Blasen, bricht er ab und räumt seine Geschosse weg: Nach dem Neustart gibt es keinen Treffer aus dem Nichts
+func _pause_machen() -> void:
+	var weg: bool = Game.main.alive_players().is_empty()
+	if weg and not _alle_weg:
+		for k in get_parent().get_children():
+			if k.get_script() and k.get_script().resource_path.get_file() in ["boss_projectile.gd", "boss_welle.gd", "boss_schlag.gd", "boss_krone.gd"]:
+				k.queue_free()
+	elif _alle_weg and not weg:
+		_hirn.atempause()
+	_alle_weg = weg
+
+
+## Übergang in die nächste Phase: er tobt, pupst sich den Ärger weg und bläst alle ein Stück zurück. In der Zeit tut niemand niemandem weh.
+func _wueten(delta: float) -> void:
+	var vorher := _wut
+	_wut -= delta
+	velocity.x = 0.0
+	drehung = sin(_t * 46.0) * 0.07
+	if variant in [1, 2, 4]:
+		_gravity_move(delta)
+	elif variant != 7:
+		global_position.y = move_toward(global_position.y, _floor_y - 200.0, 260.0 * delta)
+	if vorher > 0.9 and _wut <= 0.9:
+		Sfx.play("boss_hit", 0.42, 2.0)
+		_pupst()
+		Game.main.camera.shake(12.0, 0.7)
+		var mitte := global_position + Vector2(0, -_size.y * 0.5)
+		for k in 3:
+			Effekte.ring(get_parent(), mitte, Color(1.0, 0.45, 0.25, 0.75), 180.0 + k * 110.0, 0.5 + k * 0.15)
+		for p in Game.main.players:
+			if p.is_normal() and p.global_position.distance_to(mitte) < 330.0:
+				p.velocity = Vector2(signf(p.global_position.x - mitte.x) * 420.0, -320.0)
+	if _wut <= 0.0:
+		drehung = 0.0
+		if variant != 5:
+			_hirn.getroffen()
 
 
 func _gravity_move(delta: float) -> void:
@@ -208,161 +288,6 @@ func _land_check() -> bool:
 	return landed
 
 
-func _ai_jumper(delta: float, allow_throw: bool = false) -> void:
-	var target := _target()
-	if _land_check():
-		_on_land()
-	if is_on_floor():
-		if _dizzy > 0.0:
-			_dizzy -= delta
-			velocity.x = 0.0
-		else:
-			if target:
-				dir = signf(target.global_position.x - global_position.x)
-				if dir == 0.0:
-					dir = 1.0
-			velocity.x = dir * ((85.0 if variant == 1 else 105.0) if _phase2() else 65.0) * _tempo
-			_action_t -= delta * _tempo
-			if _action_t <= 0.0:
-				if _satz:
-					# getroffen: weg hier, auf die andere Seite der Arena
-					_satz = false
-					var b := _bounds()
-					dir = 1.0 if global_position.x < (b.x + b.y) * 0.5 else -1.0
-					velocity = Vector2(dir * 380.0, -1000.0)
-					_action_t = 0.9
-					Sfx.play("jump", 0.5)
-				elif allow_throw and _next_action == "throw":
-					_next_action = "jump"
-					_windup = 0.6
-					_action_t = 1.6
-				else:
-					_next_action = "throw"
-					velocity.y = -1000.0
-					# zielt auf den Spieler
-					var weg := target.global_position.x - global_position.x if target else dir * 200.0
-					velocity.x = clampf(weg / 0.87, -260.0, 260.0) * _tempo * (0.8 if variant == 1 else 1.0)
-					_action_t = 1.2 if _phase2() else 1.7
-					if _spruenge == 0 and _phase2() and not _kette_lief:
-						_spruenge = 1
-						_kette_lief = true
-					else:
-						_kette_lief = false
-					Sfx.play("jump", 0.5)
-	if _windup > 0.0:
-		velocity.x = 0.0
-		_windup -= delta
-		if _windup <= 0.0:
-			_nachwurf = 0.25
-			_throw("fire", 4)
-	_gravity_move(delta)
-
-
-func _on_land() -> void:
-	Game.main.camera.shake(8.0, 0.35)
-	Sfx.play("shake")
-	Fx.dust(get_parent(), global_position + Vector2(-40, 0))
-	Fx.dust(get_parent(), global_position + Vector2(40, 0))
-	_aufprall = 0.16
-	# König Grumpel ist der erste Endgegner: seine Wellen kommen erst in der zweiten Hälfte (bei Schwer von Anfang an)
-	# und der Vulkan-König fängt nur bei Leicht so sanft an
-	var mit_welle: bool = _phase2() or Game.schwierigkeit == 2 or (variant == 4 and Game.schwierigkeit == 1)
-	for seite in ([-1.0, 1.0] if mit_welle else []):
-		var w := WelleScript.new()
-		w.velocity = Vector2(seite * 220.0 * _tempo, 0)
-		w.weite = [220.0, 310.0, 520.0 if variant == 1 else 400.0][Game.schwierigkeit] * (0.8 if variant == 1 else 1.0)
-		w.feuer = variant == 4
-		get_parent().add_child(w)
-		w.global_position = global_position + Vector2(seite * 62.0, 0)
-	if variant == 4 and _phase2() and _spruenge == 0:
-		_fontaene()
-	if _spruenge > 0:
-		# gleich noch einmal!
-		_spruenge -= 1
-		_action_t = 0.3
-		_next_action = "jump"
-		return
-	_dizzy = Game.boss_pause(1.4)
-	_pupst()
-	if _phase2() and get_tree().get_nodes_in_group("enemies").size() < 2:
-		var k := "hopper" if variant == 4 else "walker"
-		for side in [-1.0, 1.0]:
-			var e := EnemyScript.new()
-			e.kind = k
-			e.dir = side
-			get_parent().add_child(e)
-			e.global_position = global_position + Vector2(side * 90.0, -10)
-
-
-func _ai_thrower(delta: float) -> void:
-	_land_check()
-	var b := _bounds()
-	if _dizzy > 0.0:
-		_dizzy -= delta
-		velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)
-	elif _ansturm > 0.0:
-		_rutsche(delta, b)
-	elif _windup > 0.0:
-		velocity.x = 0.0
-		_windup -= delta
-		if _windup <= 0.0:
-			if _next_action == "rutschen":
-				_ansturm = 1.0
-				Sfx.play("swim", 0.6)
-			else:
-				_nachwurf = 0.25
-				_throw("snow", 5 if _phase2() else 3)
-				_action_t = 1.5 if _phase2() else 2.1
-	else:
-		velocity.x = dir * (90.0 if _phase2() else 60.0) * _tempo
-		if (global_position.x < b.x and dir < 0.0) or (global_position.x > b.y and dir > 0.0):
-			dir = -dir
-		_action_t -= delta * _tempo
-		if _action_t <= 0.0 and is_on_floor():
-			_count += 1
-			# jeder dritte Angriff ist die Rutschpartie, nach einem Treffer kommt sie sofort
-			_next_action = "rutschen" if _satz or _count % 3 == 0 else "throw"
-			_windup = 0.8 / _tempo if _next_action == "rutschen" else 0.6
-			var target := _target()
-			if target:
-				dir = signf(target.global_position.x - global_position.x)
-			if _satz:
-				dir = 1.0 if global_position.x < (b.x + b.y) * 0.5 else -1.0
-				_satz = false
-	_gravity_move(delta)
-
-
-## Bauchlandung auf dem Eis: rutscht bis zur Wand, knallt dagegen und ist schwindelig
-func _rutsche(delta: float, b: Vector2) -> void:
-	velocity.x = dir * (430.0 if _phase2() else 370.0) * _tempo
-	_feather_t -= delta
-	if _feather_t <= 0.0:
-		_feather_t = 0.05
-		Effekte.staub(get_parent(), global_position + Vector2(-dir * 40.0, 0), 0.6, -dir)
-	if (global_position.x < b.x and dir < 0.0) or (global_position.x > b.y and dir > 0.0):
-		_ansturm = 0.0
-		_dizzy = Game.boss_pause(1.6)
-		velocity.x = -dir * 170.0
-		velocity.y = -260.0
-		_action_t = 1.0
-		_aufprall = 0.2
-		Game.main.camera.shake(9.0, 0.4)
-		Sfx.play("shake")
-		Effekte.staub(get_parent(), global_position + Vector2(dir * 40.0, -20), 1.3)
-		_pupst()
-		if _phase2():
-			# von oben rieselt Schnee
-			var target := _target()
-			for i in 4:
-				var p := ProjectileScript.new()
-				p.kind = "snow"
-				p.gravity_strength = 420.0
-				p.velocity = Vector2(0, 20.0 + 40.0 * i)
-				get_parent().add_child(p)
-				var x: float = (target.global_position.x if target else global_position.x) + (i - 1.5) * 110.0
-				p.global_position = Vector2(clampf(x, b.x - 40.0, b.y + 40.0), _floor_y - 430.0)
-
-
 ## Schwindelig und dann das: PFFFT!
 func _pupst() -> void:
 	Sfx.pups("lang", 0.62 if variant != 7 else 0.55, 0.0)
@@ -375,7 +300,7 @@ func _pupst() -> void:
 
 
 func _throw(kind: String, count: int) -> void:
-	var target := _target()
+	var target: Node2D = _hirn.ziel()
 	var tx := target.global_position.x if target else global_position.x + dir * 300.0
 	Sfx.play("throw")
 	for i in count:
@@ -389,321 +314,28 @@ func _throw(kind: String, count: int) -> void:
 		p.global_position = global_position + Vector2(dir * 30.0, -_size.y - 10.0)
 
 
-func _ai_flyer(delta: float) -> void:
-	var b := _bounds()
-	var high_y := _floor_y - 330.0
-	match _state:
-		"fly":
-			global_position.x += dir * (210.0 if _phase2() else 160.0) * delta * _tempo
-			global_position.y = lerpf(global_position.y, high_y + sin(_t * 2.0) * 30.0, 1.0 - exp(-4.0 * delta))
-			if (global_position.x < b.x and dir < 0.0) or (global_position.x > b.y and dir > 0.0):
-				dir = -dir
-			if _phase2() or Game.schwierigkeit > 0:
-				_feather_t -= delta * _tempo
-				if _feather_t <= 0.0:
-					_feather_t = 0.9 if _phase2() else 1.7
-					var f := ProjectileScript.new()
-					f.kind = "feather"
-					get_parent().add_child(f)
-					f.global_position = global_position + Vector2(0, 10)
-			_action_t -= delta
-			if _action_t <= 0.0:
-				var target := _target()
-				var tx := target.global_position.x if target else global_position.x
-				_dive_target = Vector2(clampf(tx, b.x, b.y), _floor_y)
-				_state = "ziel"
-				_rest_t = _warnzeit()
-				Sfx.play("boss_hit", 1.6, -8.0)
-		"ziel":
-			_ziele(delta, high_y, 0.7)
-		"dive":
-			var to := _dive_target - global_position
-			dir = signf(to.x) if absf(to.x) > 4.0 else dir
-			global_position += to.normalized() * minf(560.0 * delta, to.length())
-			if to.length() < 6.0:
-				Game.main.camera.shake(6.0, 0.3)
-				Sfx.play("shake")
-				Fx.dust(get_parent(), global_position)
-				if _phase2() and not _kette_lief:
-					# zweite Hälfte: gleich noch ein Sturz hinterher, erst dann muss er verschnaufen
-					_kette_lief = true
-					_state = "rise"
-				else:
-					_kette_lief = false
-					_state = "rest"
-					_rest_t = Game.boss_pause(1.6)
-					_pupst()
-		"rest":
-			_rest_t -= delta
-			if _rest_t <= 0.0:
-				_state = "rise"
-		"rise":
-			global_position.y -= 260.0 * delta
-			if global_position.y <= high_y:
-				_state = "fly"
-				_action_t = 0.4 if _kette_lief else (2.0 if _phase2() else 2.8)
-
-
-## So lange blinkt der Landeplatz, bevor es losgeht
-func _warnzeit() -> float:
-	return [0.85, 0.60, 0.40][Game.schwierigkeit]
-
-
-## Vor dem Sturz kurz in der Luft stehen bleiben. Der Landeplatz blinkt am Boden (siehe _male_hinten): weg da!
-func _ziele(delta: float, hoch: float, ton: float) -> void:
-	global_position.y = lerpf(global_position.y, hoch - 26.0, 1.0 - exp(-6.0 * delta))
-	if absf(_dive_target.x - global_position.x) > 8.0:
-		dir = signf(_dive_target.x - global_position.x)
-	_rest_t -= delta
-	if _rest_t <= 0.0:
-		_state = "dive"
-		Sfx.play("throw", ton)
-
-
-func _ai_kraken(delta: float) -> void:
-	var b := _bounds()
-	var center_x := (b.x + b.y) * 0.5
-	var mid_y := _floor_y - 200.0
-	match _state:
-		"swim":
-			_swim_t += delta
-			var tp := Vector2(center_x + sin(_swim_t * 0.55) * (b.y - b.x) * 0.36, mid_y + sin(_swim_t * 1.1) * 100.0)
-			var old_x := global_position.x
-			global_position = global_position.lerp(tp, 1.0 - exp(-1.6 * delta))
-			if absf(global_position.x - old_x) > 0.2:
-				dir = signf(global_position.x - old_x)
-			_action_t -= delta
-			if _action_t <= 0.0:
-				_count += 1
-				if _count % 3 == 0:
-					_state = "sink"
-				else:
-					_spritz = 0.5
-					_ink(5 if _phase2() else 3)
-					_action_t = 1.5 if _phase2() else 2.2
-		"sink":
-			global_position.y = move_toward(global_position.y, _floor_y, 240.0 * delta)
-			if absf(global_position.y - _floor_y) < 1.0:
-				_state = "rest"
-				_rest_t = Game.boss_pause(1.8)
-				_pupst()
-				Game.main.camera.shake(5.0, 0.3)
-				Sfx.play("shake")
-		"rest":
-			_rest_t -= delta
-			if _rest_t <= 0.0:
-				_state = "swim"
-				_action_t = 1.6
-
-
-func _ai_dragon(delta: float) -> void:
-	var b := _bounds()
-	var high_y := _floor_y - 255.0   # so passen auch die Hörner ins Bild
-	var target := _target()
-	match _state:
-		"fly":
-			global_position.x += dir * (210.0 if _phase2() else 150.0) * delta
-			global_position.y = lerpf(global_position.y, high_y + sin(_t * 1.8) * 35.0, 1.0 - exp(-3.0 * delta))
-			if (global_position.x < b.x + 60.0 and dir < 0.0) or (global_position.x > b.y - 60.0 and dir > 0.0):
-				dir = -dir
-			_action_t -= delta
-			if _action_t <= 0.0:
-				_count += 1
-				if _count % 2 == 1:
-					_state = "breath"
-					_breath_n = 0
-					_breath_t = 0.5
-					Sfx.play("boss_hit", 0.6, -6.0)
-				else:
-					var tx := target.global_position.x if target else global_position.x
-					_dive_target = Vector2(clampf(tx, b.x + 60.0, b.y - 60.0), _floor_y)
-					_state = "ziel"
-					_rest_t = _warnzeit()
-					Sfx.play("boss_hit", 1.1, -6.0)
-		"ziel":
-			_ziele(delta, high_y, 0.5)
-		"breath":
-			global_position.y = lerpf(global_position.y, high_y + sin(_t * 3.0) * 10.0, 1.0 - exp(-3.0 * delta))
-			if target:
-				dir = signf(target.global_position.x - global_position.x)
-				if dir == 0.0:
-					dir = 1.0
-			_breath_t -= delta
-			if _breath_t <= 0.0:
-				_breath_t = 0.13
-				_breath_n += 1
-				var mouth := _dragon_point(DRAGON_MOUTH)
-				var aim := (target.global_position + Vector2(0, -20) - mouth).normalized() if target else Vector2(dir, 0.5).normalized()
-				var p := ProjectileScript.new()
-				p.kind = "fire"
-				p.gravity_strength = 260.0
-				p.velocity = aim.rotated(randf_range(-0.12, 0.12)) * 340.0 * _tempo
-				get_parent().add_child(p)
-				p.global_position = mouth
-				Sfx.play("fire", randf_range(0.7, 0.9), -6.0)
-				if _breath_n >= (9 if _phase2() else 6):
-					_state = "fly"
-					_action_t = 1.8 if _phase2() else 2.6
-		"dive":
-			var to := _dive_target - global_position
-			if absf(to.x) > 4.0:
-				dir = signf(to.x)
-			global_position += to.normalized() * minf(600.0 * delta, to.length())
-			if to.length() < 6.0:
-				_state = "rest"
-				_rest_t = Game.boss_pause(2.6)
-				_pupst()
-				Game.main.camera.shake(9.0, 0.4)
-				Sfx.play("shake")
-				Fx.dust(get_parent(), global_position + Vector2(-50, 0))
-				Fx.dust(get_parent(), global_position + Vector2(50, 0))
-				if _phase2() and get_tree().get_nodes_in_group("enemies").size() < 4:
-					for side in [-1.0, 1.0]:
-						var e := EnemyScript.new()
-						e.kind = "dragonling"
-						e.dir = side
-						get_parent().add_child(e)
-						e.global_position = global_position + Vector2(side * 120.0, -160.0)
-		"rest":
-			_rest_t -= delta
-			if _rest_t <= 0.0:
-				_state = "rise"
-		"rise":
-			global_position.y -= 280.0 * delta
-			if global_position.y <= high_y:
-				_state = "fly"
-				_action_t = 2.0 if _phase2() else 2.8
-
-
 ## Punkt am Drachen (Studio-Einheiten) -> Position in der Welt
 func _dragon_point(p: Vector2) -> Vector2:
 	return global_position + Vector2(p.x * dir, -p.y) * float(_daten.einheit)
 
 
 func _ink(count: int) -> void:
-	var target := _target()
+	var target: Node2D = _hirn.ziel()
 	var origin := global_position + Vector2(0, -_size.y * 0.45)
-	var aim := (target.global_position + Vector2(0, -20) - origin).normalized() if target else Vector2(dir, 0)
+	# er zielt dahin, wo jemand hinschwimmt (nicht bei Leicht)
+	var voraus: Vector2 = target.velocity * 0.5 if target and Game.schwierigkeit > 0 else Vector2.ZERO
+	var aim := (target.global_position + voraus + Vector2(0, -20) - origin).normalized() if target else Vector2(dir, 0)
 	Sfx.play("throw", 0.6)
 	for i in count:
 		var p := ProjectileScript.new()
 		p.kind = "ink"
-		var spread := (i - (count - 1) * 0.5) * 0.28
-		p.velocity = aim.rotated(spread) * 170.0 * _tempo
+		var spread := (i - (count - 1) * 0.5) * (0.28 if count < 5 else 0.24)
+		p.velocity = aim.rotated(spread) * [165.0, 215.0, 225.0][Game.schwierigkeit] * _tempo
 		get_parent().add_child(p)
 		p.global_position = origin
 
 
 # ---------------------------------------------------------------- Papa-Kopf
-
-func _ai_papa(delta: float) -> void:
-	var b := _bounds()
-	var high_y := _floor_y - 180.0
-	var target := _target()
-	var half_w := PAPA_W * 0.5 + 20.0
-	var p2 := _phase2()
-	if _state != "mouth" and _state != "rest":
-		_jaw = move_toward(_jaw, 0.0, 3.0 * delta)
-	if _state != "eyes":
-		_glow = move_toward(_glow, 0.0, 2.5 * delta)
-	match _state:
-		"emerge":
-			# aus dem Boden herausploppen
-			_sink = move_toward(_sink, 0.0, 420.0 * delta)
-			if _sink <= 0.0:
-				_state = "rise"
-		"rise":
-			global_position.y = move_toward(global_position.y, high_y, 320.0 * delta)
-			if global_position.y <= high_y + 1.0:
-				_state = "float"
-				_action_t = 1.4 if p2 else 2.2
-		"float":
-			global_position.x += dir * (175.0 if p2 else 120.0) * delta
-			global_position.y = lerpf(global_position.y, high_y + sin(_t * 1.6) * 28.0, 1.0 - exp(-3.0 * delta))
-			if (global_position.x < b.x + half_w and dir < 0.0) or (global_position.x > b.y - half_w and dir > 0.0):
-				dir = -dir
-			_action_t -= delta
-			if _action_t <= 0.0:
-				_count += 1
-				match _count % 3:
-					1:
-						_state = "mouth"
-						_windup = 0.55
-						_volley = 0
-						Sfx.play("boss_hit", 0.45, -6.0)
-						Sfx.papa("feuer")
-					2:
-						_state = "eyes"
-						Sfx.papa("augen")
-						_windup = 0.85
-						_volley = 0
-					_:
-						var tx := target.global_position.x if target else global_position.x
-						_dive_target = Vector2(_papa_slam_x(clampf(tx, b.x + half_w, b.y - half_w)), high_y - 40.0)
-						_state = "aim"
-						_rest_t = 0.9
-		"mouth":
-			global_position.y = lerpf(global_position.y, high_y, 1.0 - exp(-3.0 * delta))
-			if _windup > 0.0:
-				_windup -= delta
-				_jaw = move_toward(_jaw, 1.0, delta / 0.45)
-				if _windup <= 0.0:
-					_volley += 1
-					_papa_spit()
-					if _volley < (2 if p2 else 1):
-						_windup = 0.45
-					else:
-						_rest_t = 0.5
-			else:
-				_rest_t -= delta
-				if _rest_t <= 0.0:
-					_state = "float"
-					_action_t = 1.5 if p2 else 2.2
-		"eyes":
-			global_position.y = lerpf(global_position.y, high_y, 1.0 - exp(-3.0 * delta))
-			_glow = move_toward(_glow, 1.0, delta / 0.6)
-			_windup -= delta
-			if _windup <= 0.0:
-				_volley += 1
-				_papa_eye_shot()
-				if _volley < (3 if p2 else 2):
-					_windup = 0.45
-				else:
-					_state = "float"
-					_action_t = 1.5 if p2 else 2.2
-		"aim":
-			# über einen Spieler schweben, dann runterplumpsen
-			global_position = global_position.move_toward(_dive_target, 520.0 * delta)
-			_rest_t -= delta
-			if _rest_t <= 0.0:
-				_state = "drop"
-				_jaw = 0.6
-				Sfx.play("throw", 0.5)
-				Sfx.papa("plumps")
-		"drop":
-			if global_position.y < _floor_y:
-				global_position.y = minf(_floor_y, global_position.y + 760.0 * delta)
-				if global_position.y >= _floor_y:
-					Game.main.camera.shake(9.0, 0.4)
-					Sfx.play("shake")
-					Fx.dust(get_parent(), global_position + Vector2(-70, 0))
-					Fx.dust(get_parent(), global_position + Vector2(70, 0))
-					_pupst()   # zu viele Bohnen!
-					if p2:
-						_fontaene()
-			else:
-				# bis zur Nase in den Boden: jetzt kann man draufhüpfen!
-				_sink = minf(PAPA_H * 0.52, _sink + 760.0 * delta)
-				if _sink >= PAPA_H * 0.52:
-					_state = "rest"
-					_rest_t = Game.boss_pause(2.4 if p2 else 2.9)
-					Sfx.papa("schwindel")
-		"rest":
-			_rest_t -= delta
-			if _rest_t <= 0.0:
-				_state = "emerge"
-				Sfx.papa("kuckuck", "kuckuck", 1.0, -4.0)
-
 
 ## Landeplatz ohne Bretter darüber suchen (sonst kann man nicht draufhüpfen)
 func _papa_slam_x(x: float) -> float:
@@ -729,8 +361,8 @@ func _papa_xf() -> Transform2D:
 	var sq := 0.0
 	if _squash > 0.0:
 		sq = sin((1.0 - _squash / 0.4) * PI) * 0.16
-	var rot := sin(_t * 5.0) * 0.07 if _state == "rest" else 0.0
-	var bob := sin(_t * 2.4) * 3.0 if _state in ["float", "mouth", "eyes", "aim"] else 0.0
+	var rot := sin(_t * 5.0) * 0.07 if _hirn.zug == "ruht" else 0.0
+	var bob := sin(_t * 2.4) * 3.0 if _hirn.zug in ["schwebt", "mund", "augen", "ring"] else 0.0
 	return Transform2D(rot, Vector2(1.0 + sq, 1.0 - sq), 0.0, Vector2(0, _sink + bob))
 
 
@@ -740,10 +372,10 @@ func _papa_punkt(v: Vector2) -> Vector2:
 
 
 func _papa_spit() -> void:
-	var target := _target()
+	var target: Node2D = _hirn.ziel()
 	var mouth := global_position + _papa_punkt(PAPA_MOUTH)
 	var aim := (target.global_position + Vector2(0, -20) - mouth).normalized() if target else Vector2(0, 1)
-	var n := 6 if _phase2() else 5
+	var n: int = [2, 3, 5][Game.schwierigkeit] + phase
 	Sfx.play("fire", 0.6)
 	for i in n:
 		var p := ProjectileScript.new()
@@ -755,7 +387,7 @@ func _papa_spit() -> void:
 
 
 func _papa_eye_shot() -> void:
-	var target := _target()
+	var target: Node2D = _hirn.ziel()
 	Sfx.play("fire", 1.3, -4.0)
 	for e in PAPA_EYES:
 		var from: Vector2 = global_position + _papa_punkt(e)
@@ -769,9 +401,9 @@ func _papa_eye_shot() -> void:
 		p.global_position = from
 
 
-## Zweite Hälfte bei Papa und Vulkan-König: beim Aufprall spritzen kleine Feuerbälle hoch
+## Papa ab Phase 2 und Vulkan-König in Phase 3: beim Aufprall spritzen kleine Feuerbälle hoch
 func _fontaene() -> void:
-	for i in 4:
+	for i in [2, 4, 4][Game.schwierigkeit]:
 		var p := ProjectileScript.new()
 		p.kind = "fire"
 		p.small = true
@@ -790,17 +422,16 @@ func _ouch() -> void:
 	_squash = 0.4
 
 
-func _ai_final(delta: float) -> void:
-	_ai_jumper(delta, true)
-
-
 # ---------------------------------------------------------------- Treffer
 
 func _hit_rect() -> Rect2:
 	if variant == 7:
 		var h := maxf(10.0, _size.y - _sink)
 		return Rect2(global_position + Vector2(-_size.x * 0.5, -h), Vector2(_size.x, h))
-	if variant == 6 and _state == "rest":
+	if _hirn.zug == "rolle":
+		# zusammengekugelt ist er kleiner
+		return Rect2(global_position + Vector2(-_size.x * 0.40, -_size.y * 0.80), Vector2(_size.x * 0.80, _size.y * 0.80))
+	if variant == 6 and _hirn.zug == "ruht":
 		# lässt den Kopf hängen: so kommt man auch ohne Rennen und ohne Brett hinauf
 		return Rect2(global_position + Vector2(-_size.x * 0.5, -DRACHE_RUHT), Vector2(_size.x, DRACHE_RUHT))
 	return Rect2(global_position + Vector2(-_size.x * 0.5, -_size.y), _size)
@@ -823,17 +454,18 @@ func _check_players() -> void:
 			p.stomp_bounce()
 			p.velocity.y = -760.0
 			p.velocity.x = away * 320.0
-			if variant == 7:
-				_ouch()
-			damage(2)
+			if _verwundbar() or p.star_time > 0.0:
+				if variant == 7:
+					_ouch()
+				damage(3 if Game.schwierigkeit == 0 and offen() else 2)
+			elif _invuln <= 0.0:
+				_dong(p)
 			continue
-		var harmless := _dizzy > 0.0 or ((variant == 3 or variant == 5 or variant == 6) and _state == "rest")
+		var harmless: bool = offen() or _wut > 0.0 or sanft > 0.0 or (_hirn.has_method("harmlos") and _hirn.harmlos())
 		if _invuln > 0.35:
 			harmless = true   # gerade getroffen: er ist mit sich selbst beschäftigt
-		if variant in [3, 6] and _state == "rise" and _floor_y - global_position.y < 130.0:
+		if variant in [3, 6] and _hirn.zug == "steigt" and _floor_y - global_position.y < 130.0:
 			harmless = true   # beim Abheben wird man nur weggepustet
-		if variant == 7 and _state in ["rest", "emerge", "drop"] and _sink > 0.0:
-			harmless = true
 		if p.kid or harmless:
 			# Schwindelig/ruhend: schubst nur weg
 			p.velocity = Vector2(away * 450.0, -380.0)
@@ -843,45 +475,83 @@ func _check_players() -> void:
 				Sfx.papa("lachen")
 
 
+## Bei Leicht zählt jeder Sprung auf den Kopf, im richtigen Moment aber doppelt
+func _verwundbar() -> bool:
+	return offen() or (Game.schwierigkeit == 0 and _wut <= 0.0)
+
+
+## Draufgesprungen, aber er ist hellwach: Dong!
+func _dong(p: Node) -> void:
+	p.set_meta("umsonst_n", int(p.get_meta("umsonst_n", 0)) + 1)
+	_dong_t = 0.3
+	_squash = 0.4
+	Sfx.play("bump", 0.55, 2.0)
+	Sfx.play("coin", 0.42, -9.0)
+	var oben := Vector2(p.global_position.x, _hit_rect().position.y)
+	Effekte.sterne(get_parent(), oben, 5, 300.0)
+	Effekte.ring(get_parent(), oben, Color(0.85, 0.92, 1.0, 0.8), 70.0, 0.3, 0.5)
+	Fx.zahl(get_parent(), oben + Vector2(0, -34.0), "Dong!", Color("dfe8ff"), 34)
+	if not p.kid:
+		_umsonst += 1
+	if _umsonst >= 2:
+		_umsonst = -3
+		Game.main.hud.toast("Erst wenn er schwindelig ist!", Color("ffd23b"))
+
+
+## Jemand hat ihn angepupst: Beim Ausholen bringt ihn das einmal je Phase völlig aus dem Konzept
+func riecht() -> void:
+	if not active or _dead or _wut > 0.0 or offen() or _gepupst >= phase or not variant in [1, 2, 4] or not is_on_floor():
+		return
+	_gepupst = phase
+	Fx.zahl(get_parent(), global_position + Vector2(0, -_size.y - 26.0), "Igitt!", Color("c8ec78"), 34)
+	_hirn.wechsel("pause")
+	drehung = 0.0
+	schwindlig(1.5)
+
+
 func hit_by_bubble() -> void:
-	damage(1)
+	if _verwundbar():
+		damage(1)
+		return
+	_abgeprallt += 1
+	_dong_t = 0.2
+	Sfx.play("bump", 1.3, -8.0)
+	if _abgeprallt >= 4 and _wut <= 0.0:
+		_abgeprallt = 0
+		damage(1)
 
 
 func damage(n: int) -> void:
-	if _dead or _invuln > 0.0:
+	if _dead or _invuln > 0.0 or _wut > 0.0:
 		return
 	hp -= n
 	_invuln = 1.6 if variant in [1, 2, 4] else 1.2
 	_blitz = 1.0
+	_abgeprallt = 0
 	Game.punkte_dazu(150 * n)
 	Fx.zahl(get_parent(), global_position + Vector2(0, -_size.y - 20.0), "+%d" % (150 * n), Color("ffd23b"), 32)
-	_dizzy = 0.0
-	if variant in [1, 2, 4]:
-		_satz = true
-		_spruenge = 0
-		_ansturm = 0.0
-		_windup = 0.0
-		_action_t = 0.25
 	Sfx.play("boss_hit")
 	Game.main.camera.shake(5.0, 0.2)
 	Game.main.hit_stop(0.07)
 	Effekte.volltreffer(get_parent(), global_position + Vector2(0, -_size.y * 0.7))
 	if hp <= 0:
 		_die()
-	elif variant == 3 and _state == "rest":
-		_state = "rise"
-	elif variant == 6 and _state == "rest":
-		_state = "rise"
-	elif variant == 5 and _state == "rest":
-		_state = "swim"
-		_action_t = 1.2
+		return
+	var neu := 1 if hp > max_hp * 0.667 else (2 if hp > max_hp * 0.334 else 3)
+	var sauer := neu > phase
+	if n > 1 or offen():
+		_dizzy = 0.0
+		if not sauer or variant in [5, 7]:
+			_hirn.getroffen()
 	if variant == 7:
-		if hp > 0:
-			var gerade_sauer := _phase2() and hp + n > max_hp / 2
-			Sfx.papa("sauer" if gerade_sauer else "autsch", "", 1.0, 0.0, true)
+		Sfx.papa("sauer" if sauer else "autsch", "", 1.0, 0.0, true)
 		_ouch()
-		if _state == "rest":
-			_state = "emerge"
+	if sauer:
+		phase = neu
+		_wut = 1.5
+		_dizzy = 0.0
+		velocity = Vector2.ZERO
+		Game.main.hud.show_banner(["", "Jetzt wird er sauer!", "Jetzt wird er richtig wild!"][phase - 1], 1.5, 0.2)
 
 
 func _die() -> void:
@@ -926,31 +596,27 @@ func _lauf(delta: float, tempo: float = 1.0) -> void:
 
 ## Passende Bewegung wählen und die Figur hinstellen
 func _zeige(delta: float) -> void:
-	_nachwurf = maxf(0.0, _nachwurf - delta)
 	_spritz = maxf(0.0, _spritz - delta)
 	_aufprall = maxf(0.0, _aufprall - delta)
 	_blick = move_toward(_blick, 1.0 if dir >= 0.0 else -1.0, delta * 7.0)
-	match variant:
-		3:
-			_spiele("schwindel" if _state == "rest" or _dead else ("sturz" if _state == "dive" else "fliegen"))
-			_lauf(delta)
-		5:
-			if _state == "rest" or _dead:
-				_spiele("schwindel")
-				_lauf(delta)
-			elif _spritz > 0.0:
-				_spiele("spritzen")
-				_bildnr(int((1.0 - _spritz / 0.5) * 6.0))
-			else:
-				_spiele("schwimmen")
-				_lauf(delta)
-		6:
-			_spiele("schwindel" if _state == "rest" or _dead else {"breath": "feuer", "dive": "sturz"}.get(_state, "fliegen"))
-			_lauf(delta)
-		7:
-			_zeige_papa(delta)
-		_:
-			_zeige_grumpel(delta)
+	if variant == 7:
+		_zeige_papa(delta)
+	elif _dead or (_dizzy > 0.0 and _aufprall <= 0.0):
+		_spiele("schwindel")
+		_lauf(delta)
+	elif _aufprall > 0.0 and variant in [1, 2, 4]:
+		_spiele("sprung")
+		_bildnr(3)
+	elif not active or _wut > 0.0:
+		_spiele("schwimmen" if variant == 5 else ("fliegen" if variant in [3, 6] else "stehen"))
+		_lauf(delta, 1.0 if _wut <= 0.0 else 2.4)
+	else:
+		var pose: Array = _hirn.pose()
+		_spiele(pose[0])
+		if pose[1] < 0:
+			_lauf(delta, pose[2])
+		else:
+			_bildnr(pose[1])
 	_blitz = maxf(0.0, _blitz - delta * 4.5)
 	# ein einzelner Schein, danach nur noch sanftes Pulsieren (kein Flackern)
 	_mat.set_shader_parameter("blitz", maxf(0.42 * _blitz, 0.14 * (0.5 + 0.5 * sin(_t * 14.0)) if _invuln > 0.0 else 0.0))
@@ -970,48 +636,24 @@ func _zeige(delta: float) -> void:
 			_bild.frame = _daten.anim["drehen"].start + Drehung.bild(_blick, seite)
 			seite = Drehung.seite(_blick, seite)
 		_bild.scale.x *= seite
-		if variant == 2 and _next_action == "rutschen" and _windup > 0.0:
+		if _hirn.has_method("zittert") and _hirn.zittert():
 			_bild.position.x = sin(_t * 60.0) * 3.0
+		if _dong_t > 0.0:
+			_bild.scale *= Vector2(1.0 + 0.5 * _dong_t, 1.0 - 0.5 * _dong_t)
+			_bild.position.y += 24.0 * _dong_t
+		# um die Körpermitte drehen
+		_bild.rotation = drehung
+		var mitte := Vector2(0, -_size.y * 0.5)
+		_bild.position = mitte + (_bild.position - mitte).rotated(drehung)
 	_hinten.queue_redraw()
 	_vorne.queue_redraw()
-
-
-func _zeige_grumpel(delta: float) -> void:
-	if _dead or (_dizzy > 0.0 and _aufprall <= 0.0):
-		_spiele("schwindel")
-		_lauf(delta)
-	elif _aufprall > 0.0:
-		_spiele("sprung")
-		_bildnr(3)
-	elif _ansturm > 0.0 or (_windup > 0.0 and variant == 2 and _next_action == "rutschen"):
-		# geduckt: erst zittern, dann rutschen
-		_spiele("sprung")
-		_bildnr(0)
-	elif _nachwurf > 0.0:
-		_spiele("wurf")
-		_bildnr(4 if _nachwurf > 0.17 else 5)
-	elif _windup > 0.0:
-		_spiele("wurf")
-		_bildnr(int((1.0 - _windup / 0.6) * 4.0))
-	elif active and not is_on_floor():
-		_spiele("sprung")
-		_bildnr(1 if velocity.y < 0.0 else 2)
-	elif active and variant != 2 and _action_t < 0.16:
-		_spiele("sprung")
-		_bildnr(0)
-	elif active and absf(velocity.x) > 5.0:
-		_spiele("gehen")
-		_lauf(delta, absf(velocity.x) / 65.0)
-	else:
-		_spiele("stehen")
-		_lauf(delta)
 
 
 func _zeige_papa(delta: float) -> void:
 	if _eyes_shut > 0.0:
 		_spiele("aua")
 		_lauf(delta)
-	elif _state == "rest":
+	elif _hirn.zug == "ruht":
 		_spiele("schwindel")
 		_lauf(delta)
 	elif maxf(_jaw, Sfx.papa_mund()) > 0.08:
@@ -1054,9 +696,10 @@ func _male_hinten() -> void:
 	if _sink <= 0.0 and h < 420.0:
 		var nah := 1.0 - h / 420.0
 		PlayerVisual.schatten(_hinten, Vector2(0, h + 1.0), _size.x * (0.45 + 0.35 * nah), 0.65 * nah)
-	if variant in [3, 6] and _state in ["ziel", "dive"]:
+	var platz: Variant = landeplatz()
+	if platz != null:
 		# hier landet er gleich
-		var z := _dive_target - global_position
+		var z: Vector2 = platz - global_position
 		var puls := 0.5 + 0.5 * sin(_t * 22.0)
 		_hinten.draw_set_transform(z + Vector2(0, -3), 0.0, Vector2(1.0, 0.24))
 		_hinten.draw_circle(Vector2.ZERO, _size.x * 0.62, Color(1.0, 0.25, 0.15, 0.20 + 0.20 * puls), true, -1.0, true)
@@ -1080,19 +723,22 @@ func _male_vorne() -> void:
 			var k := fmod(_t * 0.7 + i * 0.143, 1.0)
 			var x := sin(i * 2.4 + _t * 1.5) * (10.0 + 22.0 * k)
 			_schein(_vorne, Vector2(x, -_size.y - 14.0 - k * 60.0), 6.0 * (1.0 - k) + 2.0, Color(2.4, 1.0 - 0.5 * k, 0.2, 0.9 * (1.0 - k)))
-	if variant == 6 and _state == "breath":
+	if variant == 6 and _hirn.zug == "feuer":
 		var m := _dragon_point(DRAGON_MOUTH) - global_position
 		_schein(_vorne, m, 44.0 + 8.0 * sin(_t * 30.0), Color(2.2, 0.8, 0.15, 0.7))
 	if variant == 7:
-		if _state == "mouth" and _windup > 0.0:
+		if _hirn.zug == "mund":
 			_schein(_vorne, _papa_punkt(PAPA_MOUTH - Vector2(0, 0.12)), 46.0 + 8.0 * sin(_t * 30.0), Color(2.4, 0.9, 0.2, 0.9 * _jaw))
 		if _glow > 0.02 and _eyes_shut <= 0.0:
 			for e in PAPA_EYES:
 				_schein(_vorne, _papa_punkt(e), 60.0 * _glow, Color(2.6, 0.7, 0.15, 0.85 * _glow))
-	var schwindlig := _dizzy > 0.0 or (_state == "rest" and variant in [3, 5, 6, 7])
-	if schwindlig:
+	if offen():
 		var oben := -(_size.y - _sink) - 16.0
 		for i in 4:
 			var a := _t * 5.0 + TAU * i / 4.0
 			var gr := 0.75 + 0.25 * sin(a)
 			Fx.star(_vorne, Vector2(cos(a) * _size.x * 0.42, oben + sin(a) * 10.0), 11.0 * gr, 5.0 * gr, Color(1.5, 1.2, 0.3), _t * 4.0, Color.WHITE, 1.5)
+		# gelber Pfeil: jetzt draufspringen!
+		var auf := oben - 34.0 - absf(sin(_t * 7.0)) * 16.0
+		_vorne.draw_colored_polygon(PackedVector2Array([Vector2(-21, auf - 24), Vector2(21, auf - 24), Vector2(0, auf + 4)]), Color(0.17, 0.10, 0.32))
+		_vorne.draw_colored_polygon(PackedVector2Array([Vector2(-14, auf - 20), Vector2(14, auf - 20), Vector2(0, auf - 2)]), Color(1.5, 1.2, 0.25))
