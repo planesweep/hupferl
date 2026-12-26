@@ -30,7 +30,7 @@ const CONFIG := {
 	2: {"name": "Frost-Grumpel", "hp": [8, 12, 16], "size": Vector2(100, 86), "scale": 2.7},
 	3: {"name": "Sturmvogel", "hp": [7, 18, 26], "size": Vector2(110, 80), "scale": 3.2},
 	4: {"name": "Vulkan-König", "hp": [8, 12, 14], "size": Vector2(116, 100), "scale": 3.1},
-	5: {"name": "Krake Krakus", "hp": [6, 12, 14], "size": Vector2(110, 96), "scale": 3.0},
+	5: {"name": "Krake Krakus", "hp": [6, 12, 12], "size": Vector2(110, 96), "scale": 3.0},
 	6: {"name": "Schattendrache", "hp": [8, 14, 22], "size": Vector2(150, 200), "scale": 0.72},
 	7: {"name": "Papa-Kopf", "hp": [12, 16, 22], "size": Vector2(170, 265), "scale": 0.43},
 }

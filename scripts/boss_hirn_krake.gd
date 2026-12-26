@@ -1,6 +1,6 @@
 extends "res://scripts/boss_hirn.gd"
 ## Krake Krakus (unter Wasser): schwimmt, spritzt Tinte und sinkt zum Ausruhen auf den Grund.
-## Ab Phase 2 Strudel: zieht alle an und platzt dann in einem Tintenring mit Lücken. Dazu rammt er quer durchs Becken (bei Leicht erst ab Phase 3).
+## Ab Phase 2 Strudel: zieht alle an und platzt dann in einem Tintenring mit Lücken. Ab Phase 3 rammt er quer durchs Becken.
 
 var _schwimm_t := 0.0
 var _seite := 1.0
@@ -20,7 +20,7 @@ func tick(delta: float) -> void:
 			b._spritz = maxf(b._spritz, 0.5) if teil == 0 else b._spritz
 			if teil == 0:
 				teil = 1
-				b._ink([1, 4, 5][schwer()] + phase())
+				b._ink([1, 4, 4][schwer()] + phase())
 			elif t > 0.5:
 				_weiter()
 		"sinkt":
@@ -52,7 +52,7 @@ func _schwimmt(delta: float) -> void:
 		b.dir = signf(b.global_position.x - alt)
 	if t > _pause:
 		b.angriffe += 1
-		wechsel(waehle([["tinte", "sinkt"], ["tinte", "sinkt", "strudel"] if schwer() == 0 else ["tinte", "ramme", "strudel"], ["tinte", "strudel", "ramme"]][phase() - 1], ["sinkt", "strudel", "ramme"]))
+		wechsel(waehle([["tinte", "sinkt"], ["tinte", "sinkt", "strudel"], ["tinte", "strudel", "ramme"]][phase() - 1], ["sinkt", "strudel", "ramme"]))
 
 
 ## Dreht sich, zieht alle sanft heran, dann platzt der Tintenring. In den Lücken kommt man durch. Danach ist ihm schwindelig.
@@ -98,7 +98,7 @@ func _rammt(delta: float) -> void:
 	if teil == 0:
 		var z := ziel()
 		if t < warnzeit(0.55) and z:
-			_hoehe = clampf(z.global_position.y + 20.0, b._floor_y - (330.0 if schwer() == 0 else 610.0), b._floor_y)      # oben verstecken hilft nicht
+			_hoehe = clampf(z.global_position.y + 20.0, b._floor_y - ([330.0, 440.0, 440.0][schwer()]), b._floor_y)      # oben verstecken hilft nicht
 			_seite = signf(z.global_position.x - b.global_position.x) if absf(z.global_position.x - b.global_position.x) > 20.0 else b.dir
 		b.dir = _seite
 		b.global_position.y = lerpf(b.global_position.y, _hoehe, 1.0 - exp(-5.0 * delta))
