@@ -627,16 +627,16 @@ func _schreibe(bis: String, geschafft: Array, mehr: Dictionary = {}) -> void:
 func _spielstand() -> void:
 	var papa: int = _g.level_nummer("level_24")
 	var neu: int = _g.level_nummer("level_27")
-	_pruefe(papa == _g.levels.size() - 1 and _g.levels[papa].boss, "Papa ist das allerletzte Level")
+	_pruefe(papa == _g.normale - 1 and _g.levels[papa].boss, "Papa ist das letzte Level auf dem normalen Weg")
 	_pruefe(neu == papa - 1 and _g.levels[neu].world == _g.levels[papa].world and not _g.levels[neu].boss, "das neue Level steht direkt davor in derselben Welt")
 	var alle := []
 	for i in 26:
 		alle.append("level_%02d" % (i + 1))
 	_schreibe("level_24", alle)
-	_pruefe(_g.unlocked == _g.levels.size() and _g.completed.has(papa) and not _g.completed.has(neu), "alles geschafft (alter Stand): Papa bleibt offen, das neue Level ist offen, aber noch nicht geschafft")
+	_pruefe(_g.unlocked == _g.normale and _g.completed.has(papa) and not _g.completed.has(neu), "alles geschafft (alter Stand): Papa bleibt offen, das neue Level ist offen, aber noch nicht geschafft")
 	_pruefe(_g.sternmuenzen.is_empty(), "alter Stand ohne Sternmünzen lädt leer")
 	_schreibe("level_24", alle.filter(func(n: String) -> bool: return n != "level_24"))
-	_pruefe(_g.unlocked == _g.levels.size() and not _g.completed.has(papa), "Papa freigeschaltet, aber nicht besiegt: bleibt offen")
+	_pruefe(_g.unlocked == _g.normale and not _g.completed.has(papa), "Papa freigeschaltet, aber nicht besiegt: bleibt offen")
 	_schreibe("level_23", [])
 	_pruefe(_g.unlocked == _g.level_nummer("level_23") + 1, "beim Schattendrachen: Finale noch zu")
 	_g.level_index = _g.level_nummer("level_23")

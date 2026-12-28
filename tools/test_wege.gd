@@ -299,7 +299,7 @@ func _windmitte(pos: Vector2) -> float:
 
 func _steht_fest(x: int, y: int) -> bool:
 	var c: String = _m.cell(x, y)
-	return c in ["#", "=", "x", "B"] or _m.BLOCK_ITEMS.has(c)
+	return c in ["#", "=", "x", "B", "s"] or _m.BLOCK_ITEMS.has(c)
 
 
 ## Steht er gerade auf einem fahrenden Brett?

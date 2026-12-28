@@ -94,7 +94,7 @@ func _draw() -> void:
 	var minuten := roundi(Game.spielzeit.grenze / 60.0)
 	Fx.text(self, font, Vector2(0, 214), "Ihr habt heute %d Minuten gespielt. Jetzt sind alle müde." % minuten, 30, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, vp.x)
 	var i: int = Game.spielzeit.offenes_level()
-	Fx.text(self, font, Vector2(0, 258), "Morgen geht es weiter!" if i < 0 else "Morgen geht es in Level %s an der letzten Fahne weiter!" % Game.levels[i].label,
+	Fx.text(self, font, Vector2(0, 258), "Morgen geht es weiter!" if i < 0 else "Morgen geht es %s an der letzten Fahne weiter!" % ("im Klangland" if Game.levels[i].geheim else "in Level " + Game.levels[i].label),
 			30, Color("fff2b0"), HORIZONTAL_ALIGNMENT_CENTER, vp.x)
 	if _t > WARTE:
 		Fx.text(self, font, Vector2(0, vp.y - 34), "A = Spiel beenden", 26, Color(1, 1, 1, 0.7 + 0.3 * sin(_t * 3.0)), HORIZONTAL_ALIGNMENT_CENTER, vp.x)

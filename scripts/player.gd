@@ -2,7 +2,7 @@ extends CharacterBody2D
 ## Eine Spielfigur. Wird von einem Controller, der Tastatur oder (im Demo-Modus) vom Computer gesteuert.
 ##
 ## Steuerung Controller: Stick/Steuerkreuz = laufen, A = springen, X oder B = rennen / Seifenblasen,
-##                       Y = winken und abklatschen, nach unten = PUPSEN, Select/View = Kleinkind-Modus an/aus, Start = Pause
+##                       Y = winken und abklatschen, Tragekissen aufheben und hinlegen, nach unten = PUPSEN, Select/View = Kleinkind-Modus an/aus, Start = Pause
 ## Tastatur Spieler 1:   Pfeiltasten, Leertaste/Pfeil hoch = springen, Shift = rennen/Blasen, - (Minus) = winken, Pfeil runter = pupsen, Rücktaste = Kleinkind-Modus
 ## Tastatur Spieler 2:   A/D, W = springen, Q = rennen/Blasen, E = winken, S = pupsen, Tab = Kleinkind-Modus
 ##
@@ -73,6 +73,8 @@ var invuln := 0.0
 var offscreen_time := 0.0
 var bubble_time := 0.0
 var jump_held := false
+var lauf_x := 0.0          # dorthin drückt der Stick gerade (Kisten schieben)
+var traegt: Node2D = null  # Tragekissen über dem Kopf
 var star_time := 0.0
 var pups_zeit := 0.0       # Pupsbohne wirkt noch so lange
 var kette := 0             # so viele Gegner hintereinander, ohne den Boden zu berühren
@@ -260,6 +262,7 @@ func _process_normal(delta: float) -> void:
 	var inp := _read_input(delta)
 	var on_floor := is_on_floor()
 	jump_held = inp.jump
+	lauf_x = inp.x
 
 	if inp.jump and not _prev_jump:
 		jump_buffer = 0.2 if kid else 0.13
@@ -277,7 +280,7 @@ func _process_normal(delta: float) -> void:
 		elif form == "feuer":
 			_shoot_fire()
 	_prev_shoot = inp.run
-	if inp.wink and not _prev_wink and on_floor:
+	if inp.wink and not _prev_wink and not _trage() and on_floor:
 		_winken()
 	_prev_wink = inp.wink
 	if inp.pups and not _prev_pups and _pups_pause <= 0.0:
@@ -419,6 +422,24 @@ func _spur(delta: float, boden: bool, inp: Dictionary) -> void:
 	elif boden and v > WALK + 50.0:
 		_spur_t = 0.12
 		Effekte.staub(get_parent(), global_position + Vector2(-facing * 14.0, 0), 0.3, -facing)
+
+
+## Tragekissen hinlegen oder aufheben. false = hier liegt keins, dann wird gewunken
+func _trage() -> bool:
+	if traegt:
+		traegt.ablegen()
+		return true
+	for k in get_tree().get_nodes_in_group("tragekissen"):
+		if k.nah_genug(self):
+			k.aufheben(self)
+			visual.squash(1.12, 0.9)
+			return true
+	return false
+
+
+## So heißt die Wink-Taste bei dieser Figur (steht auf dem Knopf über dem Tragekissen)
+func wink_taste() -> String:
+	return {"kb1": "–", "kb2": "E"}.get(kind, "Y")
 
 
 ## Winken. Steht ein Mitspieler direkt daneben, klatschen sich beide ab.
@@ -702,6 +723,7 @@ func die() -> void:
 
 func enter_bubble(silent: bool = false) -> void:
 	state = State.BUBBLE
+	lauf_x = 0.0
 	bubble_time = 0.0
 	offscreen_time = 0.0
 	velocity = Vector2(0, -150)
@@ -762,8 +784,8 @@ func spring_bounce() -> void:
 	Effekte.teilchen(get_parent(), global_position, Color(1.4, 1.2, 0.6), {"bild": "funken", "n": 10, "tempo": 420.0, "groesse": 24.0, "zeit": 0.6, "faecher": 16.0, "hell": true, "bremse": 300.0, "flaeche": 14.0, "ende": 0.0})
 
 
-func kissen_bounce() -> void:
-	velocity.y = -KISSEN_JUMP
+func kissen_bounce(kraft: float = KISSEN_JUMP) -> void:
+	velocity.y = -kraft
 	coyote = 0.0
 	jump_buffer = 0.0
 	_luft_pupse = 0

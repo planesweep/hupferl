@@ -5,7 +5,7 @@ für **PC** und **Fire TV** (nur Fire-OS-Geräte, siehe unten). Gebaut mit **God
 
 ## Was drin ist
 
-- **27 lange Levels in 7 Welten** auf einer gemalten **Weltkarte**: Wiese, Schnee, **Wasser**, Wolken, Vulkan, **Drachenwelt** und
+- **27 lange Levels in 7 Welten** (und eine geheime) auf einer gemalten **Weltkarte**: Wiese, Schnee, **Wasser**, Wolken, Vulkan, **Drachenwelt** und
   das **Finale** im Tortenland. Die Figuren laufen den Weg entlang, was noch gesperrt ist, liegt unter Wattewolken.
   Der Fortschritt wird gespeichert.
 - **Jedes Level hat seine eigene Idee:** Riesentreppe, Maulwurfsgang, Baumwipfel-Brücken, Eisrutsche, Blasen-Fahrstühle,
@@ -16,6 +16,12 @@ für **PC** und **Fire TV** (nur Fire-OS-Geräte, siehe unten). Gebaut mit **God
   - **Hängezapfen**, die herunterfallen, wenn man drunter durchläuft, und **Riesenkugeln**, die losrollen,
   - **Scheinwände**, durch die man einfach hindurchgehen kann, und Geburtstagskerzen, die man **auspupsen** muss.
 - **Drei Sternmünzen** liegen in jedem Level, gut versteckt oder schwer zu erreichen. Alle drei zusammen geben ein **Leben**. Die Weltkarte zeigt, welche noch fehlen.
+- **Klangsteine (Wolkenwelt):** bunte Tasten im Boden. Jeder Schritt spielt einen Ton. Über dem Klavier schwebt ein **Notenblatt**, die Steine spielen
+  ein Kinderlied vor, und wer es nachspielt, hat es gefunden. Falsche Töne machen nichts (nur bei Schwer geht es von vorn los), bei Leicht zeigt ein Pfeil den
+  nächsten Stein. In Level 4-1, 4-2 und 4-3 steckt je ein Lied. Alle drei zusammen öffnen etwas Geheimes …
+- **Schiebekisten:** dagegenlaufen und schieben, zu zweit geht es schneller. Draufsteigen macht einen Block höher, und wem sie auf den Kopf fällt, der ist besiegt.
+- **Tragekissen** (blau): mit **Y** aufheben, woanders hinlegen, draufspringen. So kommt man an die Münzen ganz oben.
+- **Was ist was?** Im Menü der Weltkarte und im Pausenmenü erklärt eine Seite mit sechs Kärtchen, wofür die Sachen gut sind.
 - **4 verschiedene Figuren**, damit Kinder sie sofort auseinanderhalten:
   **Leo** (Löwenbaby mit Mähne, rotes Halstuch), **Panti** (Pantherbaby mit gelben Augen, gelbes Halstuch),
   **Pandi** (Pandabär, grünes Halstuch) und **Wuffi** (Welpe mit Schlappohren, blaues Halstuch). Sie sehen aus wie
@@ -174,7 +180,7 @@ im Vollbild (**F11** schaltet um).
 | Laufen | Stick / Steuerkreuz | ← → | A / D |
 | Springen / Schwimmen | **A** (kurz = klein, lang = hoch) | Leertaste / ↑ | W |
 | Rennen / **Seifenblasen** / **Feuer** | **X** oder **B** | Shift | Q |
-| **Winken / Abklatschen** | **Y** | - (Minus) | E |
+| **Winken / Abklatschen, Tragekissen aufheben und hinlegen** | **Y** | - (Minus) | E |
 | **Pupsen** | Stick / Steuerkreuz **nach unten** | ↓ | S |
 | Kleinkind-Modus an/aus | **Select / View / Share** | Rücktaste | Tab |
 | Pause | **Start / Menu** | Esc oder P | Esc oder P |
@@ -239,7 +245,7 @@ Android-Symbol. Ein Klick darauf startet das Spiel direkt auf dem Fernseher (*Re
 
 ## Eigene Levels bauen (Level-Werkstatt)
 
-Die Levels sind ganz normale **Textdateien** in `levels/` (`level_01.txt` bis `level_27.txt`). Welche Datei
+Die Levels sind ganz normale **Textdateien** in `levels/` (`level_01.txt` bis `level_27.txt`, dazu `klangland.txt`). Welche Datei
 in welcher Welt vorkommt, steht in `scripts/game.gd` bei `WORLDS`. Jedes Zeichen ist ein Block:
 
 ```
@@ -254,6 +260,8 @@ N  Feuermolch      O  Schneemann      P  Echo-Pinguin      T  Kanone (Feuerspeie
 c  Grummelwolke    i  Biene Summsi    j  Riese (je Welt ein anderer, siehe RIESEN in main.gd)
 k  Bewohner (der erste im Level ist der Besondere dieser Welt, danach Hoppel und Mimi; rechts und links
    4 Blöcke ebenen Boden lassen, bei Schildi 10 Blöcke freies Wasser)
+s  Schiebekiste    t  Tragekissen (wirft 9 Blöcke hoch)
+3 4 5 6 7 8 9 0  Klangsteine C D E F G A H C, sie ersetzen ein # an der Oberkante; nebeneinander sind sie ein Klavier
 p  Pupskissen      xx / xxx  Wackelbrett    q  Mitte eines Karussells (rundherum 4 Blöcke Platz lassen)
 >  <  Wasserströmung nach rechts / links
 1  2  Taktsteine: die 1er sind da, wenn die 2er weg sind, und umgekehrt (gleiche nebeneinander = ein Brett)
@@ -278,7 +286,10 @@ Faustregeln, damit es schaffbar bleibt:
   (`name`, `thema` = wiese/schnee/wasser/wolken/vulkan/drache/finale, `musik` = music_1 bis music_7).
   Optional: `; unterwasser=1` (Schwimm-Level), `; fliegen=1` (Flug-Level), `; stimmung=0.0` bis `1.0` (hell bis düster) und
   `; feuersturm=1` (Feuerbälle fliegen durchs Level, Lava spuckt Feuer), `; glatt=1` (alles ist spiegelglatt) und
-  `; dunkel=0.9` (nur rund um Figuren, Fahnen und Lichter ist es hell)
+  `; dunkel=0.9` (nur rund um Figuren, Fahnen und Lichter ist es hell), `; klangwelt=1` (Regenbogenhimmel) und
+  `; melodien=entchen,-,jakob` (Lied für das erste, zweite, dritte Klavier von links, `-` = nur zum Klimpern; die Lieder stehen in
+  `scripts/klangspiel.gd`). Über einem Klavier mit Lied 6 Reihen frei lassen, dort schwebt das Notenblatt
+- Kisten und Kissen nur für Extras brauchen, nie für den Hauptweg: Der Test-Spieler trägt und schiebt nicht absichtlich
 
 **Passt alles?** Das sagen zwei Werkzeuge (sie brauchen Python):
 
@@ -313,6 +324,12 @@ was ein Leben kostet. Hinaus geht es durch die Tür „Zurück“ oder einfach l
 | Vulkan | Der Tempel vom Schatz | Den Ring vom Sockel nehmen und LAUFEN, die Kugel rollt! Zum Tor zurück, den Hut nicht vergessen (man darf ihn bis zum Ende des Levels tragen) |
 | Drache | Der Drachen-Automat | Am Automaten springen (kostet eine Münze): Alles wird eckig und piepst. Ganz rechts wartet die Prinzessin |
 | Finale | Papas Werkstatt | Kuchen aufessen, am Lichtschalter ziehen (dreimal), den roten Knopf NICHT viermal drücken, die Tasse treten, auf den Bildschirm schauen |
+
+### Das Klangland
+
+Wer in 4-1 (Alle meine Entchen), 4-2 (Kuckuck) und 4-3 (Hänschen klein) das Lied nachspielt, sieht auf der Weltkarte links neben der Wolkenwelt eine
+Wolkeninsel mit Regenbogen auftauchen. Hin geht es vom Sturmvogel (4-4) aus mit **runter** oder von 1-1 aus mit **hoch**. Dort tut nichts weh, der Boden ist
+voller Klaviere, und vier Lieder warten. Es zählt nicht für die Bestenliste und wird für keine Welt gebraucht.
 
 ### Schummelcodes
 
@@ -443,11 +460,13 @@ godot --headless --path . --fixed-fps 60 --script res://tools/test_mitspieler.gd
 godot --headless --path . --fixed-fps 60 --script res://tools/test_pups.gd             # Umdrehen, Pupsen, Kissen, Bohne, Bewohner, Riese
 godot --headless --path . --fixed-fps 60 --script res://tools/test_bewohner.gd         # das Spielchen jedes Bewohners, Länge der Sprüche
 godot --headless --path . --fixed-fps 60 --script res://tools/test_mechanik.gd         # Taktsteine, Aufwind, Zapfen, Kugel, Sternmünzen, Scheinwand ...
+godot --headless --path . --fixed-fps 60 --script res://tools/test_klang.gd            # Klangsteine, Kiste, Tragekissen, Klangland, "Was ist was?", Sterne bei König Grumpel
 godot --headless --path . --fixed-fps 60 --script res://tools/test_nochmal.gd          # Kampfherzen und Game Over: weiter an der Fahne vor der Arena
 godot --headless --path . --fixed-fps 60 --script res://tools/test_spielzeit.gd        # 25 Minuten am Tag, Feierabend, am nächsten Tag an der Fahne weiter
 godot --headless --path . --fixed-fps 60 --script res://tools/test_levels.gd -- --level=1,2,3      # Computer-Spieler laufen Levels durch
 godot --headless --path . --fixed-fps 60 --script res://tools/test_schwierigkeit.gd -- --level=4 --stufe=1 --koennen=eltern
                                                                                         # wie schwer ist ein Endgegner? (kind, eltern, profi)
+python tools/musik.py klangland          # Musik der geheimen Welt und der Ton der Klangsteine
 python tools/musik.py 7                  # Musik des Papa-Kopfs neu rechnen (Noten stehen oben in der Datei), danach tools/musik_pruefen.py
 tools/shot.sh 5 3,8 bild --bots          # Bilder aus dem laufenden Level 5, Schalter stehen oben in tools/shot.gd
 
@@ -483,6 +502,8 @@ scripts/boss.gd         die 7 Endgegner: Leben, Phasen, Treffer, Aussehen. Was s
                         Bodenwellen, Säulen und Krone in boss_welle.gd, boss_schlag.gd, boss_krone.gd
 scripts/taktstein.gd    Taktsteine, dazu aufwind.gd, zapfen.gd, rollkugel.gd, scheinwand.gd, dunkelheit.gd, kerze.gd, papabild.gd
 scripts/sternmuenze.gd  die drei Sternmünzen je Level
+scripts/klangspiel.gd   Klangsteine und Lieder, dazu kiste.gd und tragekissen.gd
+scripts/was_ist_was.gd  die Seite, die alles erklärt
 scripts/drehung.gd      Umdrehen über gerechnete Bilder statt Umklappen
 scripts/pups.gd         Stinkwolken und wer sie riecht, dazu pupskissen.gd
 scripts/bewohner.gd     Hoppel, Mimi und alles, was jeder Bewohner kann; die Besonderen in bewohner_buddel.gd, _yeti, _schildi, _wolle, _frosch, _igel, _schweini

@@ -9,6 +9,8 @@ const Weg := preload("res://scripts/karte_weg.gd")
 const MenuScript := preload("res://scripts/menu.gd")
 const ListeScript := preload("res://scripts/bestenliste.gd")
 const Geheimbuch := preload("res://scripts/geheimbuch.gd")
+const WasScript := preload("res://scripts/was_ist_was.gd")
+const Klangspiel := preload("res://scripts/klangspiel.gd")
 const Schummeln := preload("res://scripts/schummeln.gd")
 const SchummelEffekte := preload("res://scripts/schummel_effekte.gd")
 const Witze := preload("res://scripts/witze.gd")
@@ -32,6 +34,8 @@ const PORTRAITS := preload("res://art/figuren/portraits.png")
 const BOSS_SPALTE := {"wiese": 0, "schnee": 1, "wolken": 2, "vulkan": 3, "wasser": 4, "drache": 5, "finale": 6}
 
 var _helden: Array[Node2D] = []
+var _drueben: Array[float] = []           # 0 = auf dem Weg, 1 = auf der Klangland-Insel
+var _insel := 0.0                         # so weit ist die Insel schon aufgetaucht
 var _orte: Array[float] = []              # wo jede Figur gerade auf dem Weg steht (Levelnummer mit Komma)
 var _versatz := Vector2.ZERO              # Karte sitzt in der Mitte, falls das Fenster breiter oder höher ist
 var _meer: ColorRect
@@ -42,6 +46,7 @@ var sel := 0
 var menu: Control
 var liste: Control
 var buch: Control
+var was: Control
 var _ruhe := 0.0                          # so lange hat niemand etwas gedrückt
 var _t := 0.0
 var _stick_ready := true
@@ -90,8 +95,13 @@ func _ready() -> void:
 	ml.add_child(liste)
 	buch = Geheimbuch.new()
 	ml.add_child(buch)
+	was = WasScript.new()
+	ml.add_child(was)
 	sel = Game.map_cursor if Game.map_cursor >= 0 else Game.unlocked - 1
-	sel = clampi(sel, 0, Game.unlocked - 1)
+	if sel != Game.klangland() or not Game.klangland_offen():
+		sel = clampi(sel, 0, Game.unlocked - 1)
+	if Game.klangland_offen() and (Game.completed.has(Game.klangland()) or sel == Game.klangland()):
+		_insel = 1.0                  # sonst taucht sie erst auf, wenn man hinschaut
 	Sfx.play_music("music_map")
 	if Game.spielzeit.offenes_level() == sel:
 		_show_toast("Hier habt ihr aufgehört: Es geht an der letzten Fahne weiter!")
@@ -106,6 +116,7 @@ func _process(delta: float) -> void:
 		# neu freigeschaltet: der Nebel zieht langsam weiter
 		_frei = float(Game.unlocked) if _frei < 0.0 else move_toward(_frei, float(Game.unlocked), delta * maxf(1.2, absf(Game.unlocked - _frei) * 1.5))
 		_land.material.set_shader_parameter("frei", _frei)
+	_insel = move_toward(_insel, float(Game.klangland_offen()), delta * 0.8)
 	if menu:
 		_stelle_helden(delta)
 	queue_redraw()
@@ -114,7 +125,7 @@ func _process(delta: float) -> void:
 # ---------------------------------------------------------------- Eingabe
 
 func _input(event: InputEvent) -> void:
-	if menu == null or menu.visible or liste.visible or buch.visible:
+	if menu == null or menu.visible or liste.visible or buch.visible or was.visible:
 		return
 	if not event is InputEventJoypadMotion or absf(event.axis_value) > 0.35:
 		_ruhe = 0.0
@@ -182,6 +193,8 @@ func _notification(what: int) -> void:
 			liste.visible = false
 		elif buch.visible:
 			buch.visible = false
+		elif was.visible:
+			was.schliesse()
 		elif menu.visible:
 			menu.cancel()
 		else:
@@ -189,27 +202,34 @@ func _notification(what: int) -> void:
 
 
 func _move_to(i: int) -> void:
-	var n := clampi(i, 0, Game.unlocked - 1)
+	var n := i if i == Game.klangland() else clampi(i, 0, Game.unlocked - 1)
 	if n != sel:
 		sel = n
 		Sfx.play("jump", 1.3, -10.0)
-	elif i >= Game.unlocked:
+	elif i >= Game.unlocked and i != Game.klangland():
 		_show_toast("Erst das vorige Level schaffen!")
 		Sfx.play("bump", 1.0, -6.0)
 
 
 ## Der Stick zeigt in die Richtung, in die der Weg führt. Führt dort keiner hin, geht es zum nächsten Level darüber oder darunter.
 func _gehe(richtung: Vector2) -> void:
+	if sel == Game.klangland():
+		# von der Insel zurück: runter zur Wiese, sonst zur Wolkenwelt
+		_move_to(0 if richtung.y > 0.0 else mini(Weg.INSEL_VON, Game.unlocked - 1))
+		return
 	var hier := Weg.PUNKTE[sel]
 	var ziel := -1
 	var gut := 0.40
 	for n in [sel - 1, sel + 1]:
-		if n < 0 or n >= Game.levels.size():
+		if n < 0 or n >= Game.normale:
 			continue
 		var passt := richtung.dot((Weg.PUNKTE[n] - hier).normalized())
 		if passt > gut:
 			gut = passt
 			ziel = n
+	if ziel < 0 and richtung.y != 0.0 and Game.klangland_offen() and hier.distance_to(Weg.INSEL) < 180.0 and richtung.dot((Weg.INSEL - hier).normalized()) > 0.4:
+		_move_to(Game.klangland())
+		return
 	if ziel < 0 and richtung.y != 0.0:
 		var nah := 260.0
 		for n in Game.unlocked:
@@ -223,7 +243,7 @@ func _gehe(richtung: Vector2) -> void:
 
 func _ask_quit(auswahl: int = 0) -> void:
 	menu.open_menu("Menü", ["Weiter spielen", "Schwierigkeit: " + Game.STUFEN[Game.schwierigkeit],
-			"Geheimbuch: %d von %d" % [Game.geheimnisse.size(), Game.WORLDS.size()], "Spiel beenden"] + (["Schummelzettel"] if Schummeln.bekannt else []), _on_quit_choice, true,
+			"Geheimbuch: %d von %d" % [Game.geheimnisse.size(), Game.WORLDS.size()], "Was ist was?", "Spiel beenden"] + (["Schummelzettel"] if Schummeln.bekannt else []), _on_quit_choice, true,
 			[Game.STUFEN_TEXT[Game.schwierigkeit]])
 	menu.sel = auswahl
 
@@ -234,8 +254,9 @@ func _on_quit_choice(i: int) -> void:
 			Game.naechste_stufe()
 			_ask_quit(1)
 		2: buch.zeige()
-		3: get_tree().quit()
-		4: Schummeln.zettel(menu)
+		3: was.zeige(false)
+		4: get_tree().quit()
+		5: Schummeln.zettel(menu)
 
 
 func _unlock_all() -> void:
@@ -252,7 +273,7 @@ func _show_toast(text: String) -> void:
 # ---------------------------------------------------------------- Zeichnen
 
 func _node_pos(i: int) -> Vector2:
-	return Weg.PUNKTE[i] + _versatz
+	return (Weg.INSEL if i == Game.klangland() else Weg.PUNKTE[i]) + _versatz
 
 
 func _lege_karte() -> void:
@@ -328,8 +349,9 @@ func _draw() -> void:
 		Fx.text(self, font, Vector2(24, 92), "Geschummelt: " + Schummeln.aktive_namen(), 19, Color("ffb3dc"), HORIZONTAL_ALIGNMENT_LEFT, -1, 6)
 
 	# Trittsteine auf dem Weg
-	for i in Game.levels.size() - 1:
+	for i in Game.normale - 1:
 		_weg(i, i + 1 < Game.unlocked)
+	_male_insel(font)
 
 	# Schwierigkeit oben rechts, X schaltet um
 	var stufe := StyleBoxFlat.new()
@@ -344,7 +366,7 @@ func _draw() -> void:
 	Fx.text(self, font, Vector2(vp.x - 232, 50), "X  " + Game.STUFEN[Game.schwierigkeit], 25, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 196, 6)
 
 	# Level-Punkte
-	for i in Game.levels.size():
+	for i in Game.normale:
 		_draw_node(font, i, _node_pos(i))
 
 	for w in Game.WORLDS.size():
@@ -367,6 +389,8 @@ func _draw() -> void:
 	var title: String = "%s   %s" % [info.label, info.name]
 	if info.boss:
 		title += "  –  Endgegner!"
+	elif info.geheim:
+		title = "Geheime Welt:  " + info.name
 	Fx.text(self, font, Vector2(pr.position.x, pr.position.y + 44), title, 34, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 0)
 	# die drei Sternmünzen dieses Levels: Schildchen auf dem oberen Rand, damit lange Namen Platz haben
 	var fach := StyleBoxFlat.new()
@@ -376,6 +400,11 @@ func _draw() -> void:
 	fach.set_corner_radius_all(19)
 	fach.corner_detail = 12
 	draw_style_box(fach, Rect2(pr.end.x - 148.0, pr.position.y - 26.0, 118.0, 38.0))
+	if info.lied:
+		# hier gibt es ein Klangstein-Lied: Note golden, sobald es gefunden ist
+		var hat: bool = Game.klaenge.has(Game.level_id(sel))
+		draw_style_box(fach, Rect2(pr.end.x - 202.0, pr.position.y - 26.0, 48.0, 38.0))
+		Klangspiel.note(self, Vector2(pr.end.x - 181.0, pr.position.y + 0.0), 7.0, Color("ffd23b") if hat else Color(0.55, 0.50, 0.78), true, true)
 	for k in 3:
 		_sternmuenze(Vector2(pr.end.x - 122.0 + k * 33.0, pr.position.y - 7.0), 29.0, Game.hat_sternmuenze(sel, k))
 	var blink := 0.82 + 0.18 * sin(_t * 4.0)
@@ -437,6 +466,46 @@ func _weg(i: int, offen: bool) -> void:
 		draw_circle(p, 4.6, Color(1.0, 0.72, 0.16) if offen else Color(0.70, 0.67, 0.80), true, -1.0, true)
 		if offen:
 			draw_circle(p + Vector2(-1.2, -1.3), 1.7, Color(1.0, 0.95, 0.70), true, -1.0, true)
+
+
+## Die geheime Wolkeninsel mit dem Regenbogen. Solange noch Lieder fehlen, ist dort nur ein Wölkchen mit einer Zahl
+func _male_insel(font: Font) -> void:
+	var c := Weg.INSEL + _versatz + Vector2(0, sin(_t * 1.3) * 3.0)
+	var bausch := Effekte.bild("bausch")
+	if _insel < 1.0 and not Game.klaenge.is_empty():
+		var a := 0.75 * (1.0 - _insel)
+		for k in 3:
+			var g := 46.0 - 8.0 * absf(k - 1)
+			draw_texture_rect(bausch, Rect2(c + Vector2((k - 1) * 20.0 - g * 0.5, -g * 0.5), Vector2(g, g)), false, Color(0.92, 0.88, 1.0, a))
+		Klangspiel.note(self, c + Vector2(-15, 6), 5.5, Color(Color("9a6bff"), a))
+		Fx.text(self, font, c + Vector2(-3, 8), "%d/%d" % [Game.klaenge.size(), Game.klang_zahl()], 18, Color(0.24, 0.16, 0.48, a), HORIZONTAL_ALIGNMENT_LEFT, -1, 0)
+	if _insel <= 0.0:
+		return
+	var auf := _insel * _insel * (3.0 - 2.0 * _insel)
+	# Schatten auf dem Meer, Regenbogen, Wolken
+	draw_set_transform(c + Vector2(0, 46), 0.0, Vector2(1.0, 0.28) * auf)
+	draw_circle(Vector2.ZERO, 46.0, Color(0.05, 0.08, 0.30, 0.25), true, -1.0, true)
+	draw_set_transform(c, 0.0, Vector2(auf, auf))
+	for k in 6:
+		draw_arc(Vector2(0, 6), 58.0 - k * 5.0, PI, TAU, 36, Klangspiel.FARBEN[[0, 1, 2, 3, 5, 6][k]], 5.6, true)
+	for w in [[-44, 14, 40], [44, 14, 40], [-22, 22, 46], [24, 22, 46], [0, 16, 54]]:
+		draw_texture_rect(bausch, Rect2(w[0] - w[2] * 0.5, w[1] - w[2] * 0.5, w[2], w[2]), false, Color(1.0, 0.97, 1.0))
+	for k in 5:
+		# Noten steigen auf
+		var h := fmod(_t * 0.32 + k * 0.2, 1.0)
+		Klangspiel.note(self, Vector2(sin(k * 2.4 + _t) * 26.0, -18.0 - 58.0 * h), 4.6, Color(Klangspiel.FARBEN[k + 1], sin(h * PI)))
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+	if _insel < 1.0:
+		return
+	var gewaehlt := sel == Game.klangland()
+	var r := 22.0 * (1.10 + 0.04 * sin(_t * 6.0) if gewaehlt else 1.0)
+	if gewaehlt:
+		draw_circle(c, r + 9.0, Color(1.0, 0.92, 0.45, 0.55), true, -1.0, true)
+	_bild(KNOPF, c, r * 1.9 / 0.86, Color.from_hsv(fmod(_t * 0.06, 1.0), 0.45, 1.0))
+	_bild(RAND, c, r * 1.9 / 0.86, Color(1.0, 0.86, 0.35))
+	Klangspiel.note(self, c + Vector2(-4, 9), 7.5, Color.WHITE)
+	if Game.completed.has(Game.klangland()):
+		_bild(STERN, c + Vector2(r * 0.80, -r * 0.72), 28.0)
 
 
 ## Schild mit dem Namen der Welt, daneben ein Fragezeichen oder das Fundstück aus dem Geheimraum
@@ -520,13 +589,22 @@ func _stelle_helden(delta: float) -> void:
 		f.zeit = randf() * 12.0
 		add_child(f)
 		_helden.append(f)
-		_orte.append(float(sel))
+		_orte.append(float(mini(sel, Weg.INSEL_VON) if sel == Game.klangland() else sel))
+		_drueben.append(float(sel == Game.klangland()))
 	for k in _helden.size():
 		var f := _helden[k]
 		# einer nach dem anderen; bei weiten Wegen rennen sie schneller
-		var rest := sel - _orte[k]
+		var insel := sel == Game.klangland()
+		var ab := float(Weg.INSEL_VON if insel else sel)
+		if not insel and _drueben[k] > 0.0:
+			# erst von der Insel herunter, dann weiter auf dem Weg
+			if _drueben[k] >= 1.0 and sel < 4:
+				_orte[k] = float(sel)
+			ab = _orte[k]
+		var rest := ab - _orte[k]
 		var tempo := (3.4 + absf(rest) * 3.2) * (1.0 - 0.10 * k)
-		_orte[k] = move_toward(_orte[k], float(sel), tempo * delta)
+		_orte[k] = move_toward(_orte[k], ab, tempo * delta)
+		_drueben[k] = move_toward(_drueben[k], float(insel and absf(rest) < 0.02), delta * 1.8 * (1.0 - 0.10 * k))
 		var laeuft := absf(rest) > 0.02
 		var ort := Weg.punkt(_orte[k]) + _versatz
 		var platz := Vector2((k - (_helden.size() - 1) * 0.5) * 32.0, -21.0)
@@ -537,6 +615,13 @@ func _stelle_helden(delta: float) -> void:
 				f.scale.x = 0.66 * signf(nach.x - ort.x)
 		else:
 			f.scale.x = 0.66
+		if _drueben[k] > 0.0:
+			# in einem hohen Bogen hinüber auf die Insel
+			var s := smoothstep(0.0, 1.0, _drueben[k])
+			ort = ort.lerp(_node_pos(Game.klangland()), s) + Vector2(0, -90.0 * sin(s * PI))
+			laeuft = laeuft or (_drueben[k] < 1.0)
+			if _drueben[k] < 1.0:
+				f.scale.x = -0.66 if insel else 0.66
 		f.spiele("rennen" if laeuft else ("tanzen" if _ruhe > 15.0 else "winken"))
 		SchummelEffekte.dickkopf(f)
 		f.position = f.position.lerp(ort + platz, 1.0 - exp(-22.0 * delta)) if f.position != Vector2.ZERO else ort + platz

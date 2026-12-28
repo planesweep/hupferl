@@ -25,12 +25,18 @@ const WORLDS := [
 		"levels": ["level_27", "level_24"]},
 ]
 
+## Das Klangland: geheime Welt mit einem Level, hängt hinter den anderen in "levels" (geheim = true) und auf der Karte neben der Wolkenwelt.
+## Offen, sobald alle Klangstein-Lieder der normalen Level gefunden sind.
+const KLANGLAND := "klangland"
+
 const MAX_PLAYERS := 4
 const PLAYER_COLORS := [Color("e8413c"), Color("f2c230"), Color("3cc45a"), Color("2f86e8")]
 const PLAYER_NAMES := ["Leo", "Panti", "Pandi", "Wuffi"]   # Halstuch: Löwe rot, Panther gelb, Panda grün, Welpe blau
 
-## Alle Levels hintereinander: {"file", "world", "num", "label", "boss", "name", "mood"}
+## Alle Levels hintereinander: {"file", "world", "num", "label", "boss", "name", "mood", "geheim", "lied"}
+## lied = hier gibt es ein Klangstein-Lied zu finden (scripts/klangspiel.gd)
 var levels: Array = []
+var normale := 0           # so viele davon stehen auf dem normalen Weg, dahinter kommt nur noch das Klangland
 var level_index := 0
 var map_cursor := -1
 
@@ -42,6 +48,8 @@ var geheimnisse := {}      # gefundene Geheimräume: Name der Welt (theme) -> tr
 var bestenliste := {}      # Name der Welt (theme) -> [{"name", "punkte", "figuren", "stufe"}], bester zuerst
 var weiter := {}           # nach Game Over beim Endgegner: pos, zeit, punkte (siehe start_level)
 var sternmuenzen := {}     # Level (Dateiname) -> gefundene Sternmünzen als Bits (1, 2, 4)
+var klaenge := {}          # Level (Dateiname) -> true: Klangstein-Lied gefunden
+var klangland_frei := false   # vom Eltern-Trick aufgesperrt
 var lauf := {}             # laufende Runde: theme -> {Level: Punkte}, wird nach dem Endgegner eingetragen
 var schwierigkeit := 0     # 0 = leicht, 1 = normal, 2 = schwer
 
@@ -156,7 +164,15 @@ func _build_level_list() -> void:
 				"boss": boss,
 				"name": head.get("name", "?"),
 				"mood": clampf(mood, 0.0, 1.0),
+				"geheim": false,
+				"lied": head.has("melodien"),
 			})
+	normale = levels.size()
+	var pfad := "res://levels/%s.txt" % KLANGLAND
+	var kopf := _read_header(pfad)
+	var welt := WORLDS.find_custom(func(w: Dictionary) -> bool: return w.theme == kopf.get("thema", "wolken"))
+	levels.append({"file": pfad, "world": welt, "num": 0, "label": "Geheime Welt", "boss": false, "name": kopf.get("name", "?"), "mood": float(kopf.get("stimmung", "0")),
+			"geheim": true, "lied": false})
 
 
 func _read_header(path: String) -> Dictionary:
@@ -198,17 +214,21 @@ func feierabend() -> void:
 
 func level_won() -> void:
 	completed[level_index] = true
-	unlocked = maxi(unlocked, mini(level_index + 2, levels.size()))
-	map_cursor = mini(level_index + 1, levels.size() - 1)
+	if levels[level_index].geheim:
+		map_cursor = level_index
+	else:
+		unlocked = maxi(unlocked, mini(level_index + 2, normale))
+		map_cursor = mini(level_index + 1, normale - 1)
 	save_progress()
 
 
 func has_next_level() -> bool:
-	return level_index + 1 < levels.size()
+	return level_index + 1 < normale
 
 
 func unlock_all() -> void:
-	unlocked = levels.size()
+	unlocked = normale
+	klangland_frei = true
 	save_progress()
 
 
@@ -301,6 +321,29 @@ func zahl_sternmuenzen(i: int) -> int:
 	for k in 3:
 		n += int(hat_sternmuenze(i, k))
 	return n
+
+
+## Wie viele Klangstein-Lieder gibt es zu finden?
+func klang_zahl() -> int:
+	return levels.filter(func(l: Dictionary) -> bool: return l.lied).size()
+
+
+## Klangstein-Lied dieses Levels nachgespielt. true = zum ersten Mal
+func finde_klang(i: int) -> bool:
+	if klaenge.has(level_id(i)):
+		return false
+	klaenge[level_id(i)] = true
+	save_progress()
+	return true
+
+
+func klangland_offen() -> bool:
+	return klangland_frei or klaenge.size() >= klang_zahl()
+
+
+## Nummer des Klanglands in "levels"
+func klangland() -> int:
+	return normale
 
 
 # ---------------------------------------------------------------- Punkte und Bestenliste
@@ -439,6 +482,8 @@ func save_progress() -> void:
 	cfg.set_value("fortschritt", "geschaffte_level", completed.keys().map(level_id))
 	cfg.set_value("fortschritt", "geheimnisse", geheimnisse.keys())
 	cfg.set_value("fortschritt", "sternmuenzen", sternmuenzen)
+	cfg.set_value("fortschritt", "klaenge", klaenge.keys())
+	cfg.set_value("fortschritt", "klangland_frei", klangland_frei)
 	cfg.set_value("bestenliste", "listen", bestenliste)
 	cfg.set_value("bestenliste", "lauf", lauf)
 	cfg.set_value("einstellung", "schwierigkeit", schwierigkeit)
@@ -456,13 +501,18 @@ func load_progress() -> void:
 			geheimnisse[id] = true
 	schwierigkeit = clampi(int(cfg.get_value("einstellung", "schwierigkeit", 0)), 0, STUFEN.size() - 1)
 	sternmuenzen = cfg.get_value("fortschritt", "sternmuenzen", {})
+	for id in cfg.get_value("fortschritt", "klaenge", []):
+		if level_nummer(id) >= 0 and levels[level_nummer(id)].lied:
+			klaenge[id] = true
+	klangland_frei = cfg.get_value("fortschritt", "klangland_frei", false)
 	bestenliste = cfg.get_value("bestenliste", "listen", {})
 	lauf = cfg.get_value("bestenliste", "lauf", {})
 	lives = start_leben()
 	var bis: String = cfg.get_value("fortschritt", "bis_level", "")
-	unlocked = maxi(1, level_nummer(bis) + 1)
+	unlocked = clampi(level_nummer(bis) + 1, 1, normale)
 	for id in cfg.get_value("fortschritt", "geschaffte_level", []):
 		if level_nummer(id) >= 0:
 			completed[level_nummer(id)] = true
 			# falls "bis_level" fehlt oder umbenannt wurde: hinter einem geschafften Level geht es immer weiter
-			unlocked = maxi(unlocked, mini(level_nummer(id) + 2, levels.size()))
+			if not levels[level_nummer(id)].geheim:
+				unlocked = maxi(unlocked, mini(level_nummer(id) + 2, normale))

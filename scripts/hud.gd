@@ -9,6 +9,7 @@ const STERN := preload("res://art/figuren/zubehoer_stern.png")
 const STAB := preload("res://art/figuren/zubehoer_stab.png")
 const FLUEGEL := preload("res://art/figuren/zubehoer_fluegel.png")
 const PORTRAITS := preload("res://art/figuren/portraits.png")
+const Klangspiel := preload("res://scripts/klangspiel.gd")
 
 var _title := ""
 var _title_time := 0.0
@@ -86,10 +87,10 @@ func _male_abrechnung(font: Font, vp: Vector2) -> void:
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
-func toast(text: String, color: Color = Color.WHITE) -> void:
+func toast(text: String, color: Color = Color.WHITE, dauer: float = 2.2) -> void:
 	_toast = text
 	_toast_color = color
-	_toast_time = 2.2
+	_toast_time = dauer
 
 
 func show_banner(text: String, duration: float, hoehe: float = 0.45) -> void:
@@ -142,6 +143,10 @@ func _draw() -> void:
 		_bild(MUENZE, Vector2(44 + i * 34, 134), 38.0, Color.WHITE if da else Color(0.10, 0.07, 0.22, 0.45))
 		if da:
 			_bild(STERN, Vector2(44 + i * 34, 134), 21.0)
+	# daneben das Klangstein-Lied, falls es hier eins zu finden gibt
+	if Game.levels[Game.level_index].lied:
+		var hat: bool = Game.klaenge.has(Game.level_id(Game.level_index))
+		Klangspiel.note(self, Vector2(44 + m.sternmuenzen * 34, 142), 8.5, Color("ffd23b") if hat else Color(0.10, 0.07, 0.22, 0.45), hat)
 	Game.spielzeit.male(self, Vector2(42, 176))
 	if not _abr.is_empty():
 		_male_abrechnung(font, vp)

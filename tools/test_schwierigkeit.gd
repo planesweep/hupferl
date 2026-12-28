@@ -39,6 +39,7 @@ var _gedaechtnis: Array = []       # was es auf dem Bildschirm zu sehen gab, das
 var _bretter: Array = []           # Plattformen der Arena: [links, rechts, oben]
 var _druck := {}
 var _woran := {}                   # was wie oft getroffen hat
+var _sterne := {}                  # davon: während über dem Endgegner noch Sterne kreisten
 var _t := 0.0
 var _bilder: Array = []
 var _bogen: Image
@@ -114,6 +115,7 @@ func _los() -> void:
 			_game.STUFEN[_game.schwierigkeit], "+".join(_wer) + ("" if not _args.has("form") else " " + _args.form), hp, roundi(100.0 * erster / runden), versuche / float(runden), "" if geschafft == runden else " (%d nie)" % (runden - geschafft),
 			zeiten[zeiten.size() / 2] if not zeiten.is_empty() else 0.0, zeiten[0] if not zeiten.is_empty() else 0.0, zeiten[-1] if not zeiten.is_empty() else 0.0,
 			treffer / float(kaempfe), dong / float(kaempfe), ", ".join(liste.slice(0, 7).map(func(k: String) -> String: return "%s %d" % [k, _woran[k]]))])
+	print("[schwer] %-14s Treffer bei Sternen: %s" % [name_, _sterne if not _sterne.is_empty() else "keine"])
 	if not _zeilen.is_empty():
 		var b0: Image = _zeilen[0][0]
 		_bogen = Image.create_empty(b0.get_width() * 6, b0.get_height() * _zeilen.size(), false, Image.FORMAT_RGBA8)
@@ -187,6 +189,7 @@ func _kampf(level: int) -> Dictionary:
 			if _rolle.size() > 6:
 				_rolle.pop_front()
 		hp = maxi(hp, m.boss.max_hp)
+		var sterne: bool = not _gedaechtnis.is_empty() and _gedaechtnis[-1].get("sterne", false)      # so sah es im Bild davor aus
 		_merke(m)
 		for i in m.players.size():
 			var p: Node = m.players[i]
@@ -199,11 +202,13 @@ func _kampf(level: int) -> Dictionary:
 					_zeilen.append(_rolle.duplicate())
 					_rolle.clear()
 				_woran[_hirn[i].nah] = _woran.get(_hirn[i].nah, 0) + 1
+				if sterne:
+					_sterne[_hirn[i].nah] = _sterne.get(_hirn[i].nah, 0) + 1
 				# gebranntes Kind: beim nächsten Mal weiter weg bleiben
 				if absf(m.boss.global_position.x - p.global_position.x) < _hirn[i].abstand:
 					_hirn[i].abstand = minf(390.0, _hirn[i].abstand + 45.0 * _hirn[i].m.lernt)
 				if _args.has("laut"):
-					print("%6.1f s  %s getroffen: %s   Leben %d  Boss %d/%d" % [_t, _wer[i], _hirn[i].nah, _game.lives, m.boss.hp, m.boss.max_hp])
+					print("%6.1f s  %s getroffen: %s%s   Leben %d  Boss %d/%d" % [_t, _wer[i], _hirn[i].nah, " BEI STERNEN" if sterne else "", _game.lives, m.boss.hp, m.boss.max_hp])
 			alt[i] = jetzt
 			if "umsonst_n" in p.get_meta_list():
 				dong += p.get_meta("umsonst_n")
@@ -293,6 +298,7 @@ func _merke(m: Node) -> void:
 	if neu:
 		bild.v = b.tempo_sichtbar()
 		bild.offen = b.offen()
+		bild.sterne = bild.offen and b._hirn.sterne()
 		bild.harmlos = bild.offen
 		bild.boden = b.am_boden()
 		bild.g = 0.0 if bild.boden or b.schwebt() else 2300.0

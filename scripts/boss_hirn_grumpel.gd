@@ -23,10 +23,19 @@ func tick(delta: float) -> void:
 	var gelandet: bool = b._land_check()
 	if b._dizzy > 0.0:
 		b._dizzy -= delta
+		if b.variant == 1:
+			# Sterne heißt wirklich "jetzt sicher": Auch seine Helfer schauen so lange nur zu
+			for e in b.get_tree().get_nodes_in_group("enemies"):
+				e.harmlos = maxf(e.harmlos, 0.3)
 		b.velocity.x = move_toward(b.velocity.x, 0.0, 900.0 * delta)
 		if b._dizzy <= 0.0:
 			b.sanft = 0.7      # noch ganz benommen: rempelt nur
 			wechsel("pause")
+		b._gravity_move(delta)
+		return
+	if b._benommen > 0.0:
+		b.velocity.x = 0.0
+		b.rappelt_sich()
 		b._gravity_move(delta)
 		return
 	match zug:
@@ -34,6 +43,8 @@ func tick(delta: float) -> void:
 		"satz":
 			if gelandet:
 				_plumps(false)
+				if b.variant == 1:
+					b.sanft = 0.6      # er ist durch euch durch gesprungen: Die Landung selbst darf dann auch nicht weh tun
 				wechsel("pause")
 		"huepf", "dreisprung": _springt(gelandet)
 		"rolle", "rutschen": _rollt(delta)
@@ -197,6 +208,7 @@ func _wirft_krone() -> void:
 			b.sage_einmal("krone", "Er schaut nur auf seine Krone!")
 	elif not is_instance_valid(_krone):
 		Sfx.play("coin", 0.7)
+		b.sanft = 0.6
 		wechsel("pause")
 
 
@@ -205,9 +217,14 @@ func offen() -> bool:
 	return b._dizzy > 0.0 or (zug == "krone" and teil == 1)
 
 
+## Die Krone fliegt noch herum, da wären Sterne gelogen
+func sterne() -> bool:
+	return b._dizzy > 0.0
+
+
 ## Auf der Flucht nach einem Treffer rempelt er nur
 func harmlos() -> bool:
-	return zug == "satz"
+	return zug == "satz" or (_satz and b.variant == 1)
 
 
 # ---------------------------------------------------------------- Stampfen: Eiszapfen und Feuersäulen
@@ -247,6 +264,7 @@ func _stampft(gelandet: bool) -> void:
 
 func getroffen() -> void:
 	b.drehung = 0.0
+	b._benommen = 0.0
 	_satz = true
 	wechsel("pause")
 	if is_instance_valid(_krone):
@@ -255,6 +273,7 @@ func getroffen() -> void:
 
 func atempause() -> void:
 	b._dizzy = 0.0
+	b._benommen = 0.0
 	b.drehung = 0.0
 	b.velocity = Vector2.ZERO
 	if is_instance_valid(_krone):

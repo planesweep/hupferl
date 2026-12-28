@@ -27,6 +27,7 @@ const Witze := preload("res://scripts/witze.gd")
 const ListeScript := preload("res://scripts/bestenliste.gd")
 const HudScript := preload("res://scripts/hud.gd")
 const MenuScript := preload("res://scripts/menu.gd")
+const WasScript := preload("res://scripts/was_ist_was.gd")
 const Themes := preload("res://scripts/themes.gd")
 const Fx := preload("res://scripts/fx.gd")
 const Effekte := preload("res://scripts/effekte.gd")
@@ -43,6 +44,9 @@ const KugelScript := preload("res://scripts/rollkugel.gd")
 const SternmuenzeScript := preload("res://scripts/sternmuenze.gd")
 const ScheinwandScript := preload("res://scripts/scheinwand.gd")
 const DunkelScript := preload("res://scripts/dunkelheit.gd")
+const KlangScript := preload("res://scripts/klangspiel.gd")
+const KisteScript := preload("res://scripts/kiste.gd")
+const TragekissenScript := preload("res://scripts/tragekissen.gd")
 
 const T := 48            # Kachelgröße in Pixel
 const CHUNK := 16        # so viele Spalten zeichnet ein Terrain-Stück
@@ -108,6 +112,7 @@ var _versuch := 1                # der wievielte Kampf gegen diesen Endgegner
 var _fahne := {}                 # letzte Fahne und die Punkte bis dorthin, falls die Spielzeit endet
 var _vor_kampf := {}             # letzte Fahne vor der Arena: Hier geht es weiter, wenn der Endgegner gewinnt
 var _liste: Control
+var _was: Control                # "Was ist was?"
 var _rekord := 0                 # Punkte der ganzen Welt, wenn sie in die Bestenliste passen
 var fliegen := false             # "; fliegen=1": alle fliegen, Springen halten = steigen
 var feuersturm := false          # "; feuersturm=1": Feuerbälle fliegen durchs Level, Lava spuckt
@@ -117,6 +122,10 @@ var takt := 0.0                  # gemeinsame Uhr für Geysire
 var takt_runde := 0.0            # Uhr der Taktsteine: bei jeder ganzen Zahl wechselt die Farbe
 var sternmuenzen := 0            # so viele liegen in diesem Level
 var schein := {}                 # Kacheln, die eine Scheinwand verdeckt
+var klangwelt := false           # "; klangwelt=1": Regenbogenhimmel wie in der Wunder-Zeit, das ganze Level lang
+var klaviere: Array[Node2D] = [] # Klangsteine, von links nach rechts (scripts/klangspiel.gd)
+var _melodien: PackedStringArray = []   # "; melodien=entchen,-,jakob": Lied je Klavier
+var _tasten: Array[Dictionary] = []     # {x, y, toene}
 var _aufwinde: Array[Node2D] = []
 var _storm_t := 4.0
 var _lava_t := 2.0
@@ -197,10 +206,13 @@ func _ready() -> void:
 	menu_layer.add_child(menu)
 	_liste = ListeScript.new()
 	menu_layer.add_child(_liste)
+	_was = WasScript.new()
+	menu_layer.add_child(_was)
+	_was.zu.connect(func() -> void: open_pause(4))
 	_liste.fertig.connect(func() -> void: Game.goto_map())
 	# Menü und Namenseingabe brauchen den Platz der Anzeige
-	for tafel: Control in [menu, _liste]:
-		tafel.visibility_changed.connect(func() -> void: hud.visible = not (menu.visible or _liste.visible))
+	for tafel: Control in [menu, _liste, _was]:
+		tafel.visibility_changed.connect(func() -> void: hud.visible = not (menu.visible or _liste.visible or _was.visible))
 
 	if Game.demo and Game.joined.is_empty():
 		for i in 3:
@@ -226,6 +238,7 @@ func _ready() -> void:
 
 func _load_level(path: String) -> void:
 	var text := FileAccess.get_file_as_string(path)
+	var melodien_text := ""
 	if text.is_empty():
 		push_error("Level nicht gefunden: %s" % path)
 		text = ";name=Notfall-Level\n" + ".".repeat(30) + "\n" + ".S" + ".".repeat(26) + "Z.\n" + "#".repeat(30) + "\n" + "#".repeat(30)
@@ -244,6 +257,8 @@ func _load_level(path: String) -> void:
 					"feuersturm": feuersturm = kv[1].strip_edges() in ["1", "ja", "true"]
 					"glatt": glatt = kv[1].strip_edges() in ["1", "ja", "true"]
 					"dunkel": dunkel = clampf(float(kv[1].strip_edges()), 0.0, 1.0)
+					"klangwelt": klangwelt = kv[1].strip_edges() in ["1", "ja", "true"]
+					"melodien": melodien_text = kv[1].strip_edges()
 			continue
 		grid.append(line.replace(" ", "."))
 	while grid.size() > 0 and grid[grid.size() - 1].strip_edges().is_empty():
@@ -258,7 +273,24 @@ func _load_level(path: String) -> void:
 		theme_name = "wiese"
 	if theme_name == "wasser":
 		underwater = true
+	_lies_klangsteine(melodien_text)
 	geheim = GeheimScript.haenge_an(self)   # cols wächst, level_size bleibt
+
+
+## Klangsteine sind Boden mit bunter Oberseite: im Gitter werden sie zu "#", gemalt und gespielt wird in klangspiel.gd
+func _lies_klangsteine(melodien_text: String) -> void:
+	for y in rows:
+		var x := 0
+		while x < cols:
+			var toene: Array[int] = []
+			while x + toene.size() < cols and grid[y][x + toene.size()] in KlangScript.ZEICHEN:
+				toene.append(KlangScript.ZEICHEN.find(grid[y][x + toene.size()]))
+			if not toene.is_empty():
+				_tasten.append({"x": x, "y": y, "toene": toene})
+				grid[y] = grid[y].left(x) + "#".repeat(toene.size()) + grid[y].substr(x + toene.size())
+			x += maxi(1, toene.size())
+	_tasten.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.x < b.x)
+	_melodien = melodien_text.split(",", false)
 
 
 func cell(x: int, y: int) -> String:
@@ -397,6 +429,12 @@ func _build_level() -> void:
 	var bewohner := 0
 	_baue_scheinwaende()
 	_baue_sternmuenzen()
+	for i in _tasten.size():
+		var k := KlangScript.new()
+		k.toene = _tasten[i].toene
+		k.lied = _melodien[i].strip_edges() if i < _melodien.size() else ""
+		klaviere.append(k)
+		_spawn(k, Vector2(_tasten[i].x * T, _tasten[i].y * T))
 	for y in rows:
 		for x in cols:
 			var c := cell(x, y)
@@ -441,6 +479,10 @@ func _build_level() -> void:
 						_spawn(e, center if e.kind == "fish" else feet)
 					"p":
 						_spawn(KissenScript.new(), feet)
+					"s":
+						_spawn(KisteScript.new(), feet)
+					"t":
+						_spawn(TragekissenScript.new(), feet)
 					"|":
 						_spawn(KerzeScript.new(), feet)
 					"&":
@@ -783,11 +825,11 @@ func _notification(what: int) -> void:
 
 
 func open_pause(auswahl: int = 0) -> void:
-	if completing or game_over or menu.visible:
+	if completing or game_over or menu.visible or _was.visible:
 		return
-	menu.open_menu(Witze.pausentitel() if auswahl == 0 else "Pause", ["Weiter spielen", "Level neu starten", "Zur Weltkarte", "Schwierigkeit: " + Game.STUFEN[Game.schwierigkeit], "Spiel beenden"]
+	menu.open_menu(Witze.pausentitel() if auswahl == 0 else "Pause", ["Weiter spielen", "Level neu starten", "Zur Weltkarte", "Schwierigkeit: " + Game.STUFEN[Game.schwierigkeit], "Was ist was?", "Spiel beenden"]
 			+ (["Schummelzettel"] if Schummeln.bekannt else []), _on_pause_choice, true,
-			["A = springen    X/B = rennen & Blasen    Y = winken", "nach unten = pupsen    Select/View = Kleinkind-Modus"])
+			["A = springen    X/B = rennen & Blasen", "Y = winken, Kissen tragen    nach unten = pupsen", "Select/View = Kleinkind-Modus"])
 	menu.sel = auswahl
 
 
@@ -798,8 +840,9 @@ func _on_pause_choice(i: int) -> void:
 		3:
 			Game.naechste_stufe()
 			open_pause(3)
-		4: get_tree().quit()
-		5: Schummeln.zettel(menu)
+		4: _was.zeige()
+		5: get_tree().quit()
+		6: Schummeln.zettel(menu)
 
 
 # ---------------------------------------------------------------- Spielablauf
@@ -828,7 +871,7 @@ func _process(delta: float) -> void:
 	Game.bg_view = camera.global_position
 	if boss_active and is_instance_valid(boss):
 		Sfx.boss_stand(float(boss.hp) / boss.max_hp)
-	Game.bg_wonder = wonder_time > 0.0
+	Game.bg_wonder = wonder_time > 0.0 or klangwelt
 	if wonder_time > 0.0:
 		wonder_time -= delta
 		_rain_timer -= delta
@@ -935,6 +978,7 @@ func start_wonder() -> void:
 	Sfx.set_music_speed(1.12)
 	hud.flash()
 	hud.show_banner("Wunder-Zeit!", 2.0)
+	hud.toast("Ihr springt doppelt so hoch: Holt die Münzen ganz oben!", Color("ffd23b"), 3.5)
 
 
 func _end_wonder() -> void:
@@ -1009,7 +1053,7 @@ func level_complete() -> void:
 		p.celebrate()
 	Sfx.stop_music(true)
 	Sfx.play("goal")
-	var is_final := not Game.has_next_level()
+	var is_final: bool = not Game.has_next_level() and not Game.levels[Game.level_index].geheim
 	hud.show_banner("Alle Welten gerettet!" if is_final else "Super gemacht!", 7.0 if is_final else 5.0)
 	var r: Rect2 = camera.view_rect()
 	Fx.confetti(world, Vector2(r.get_center().x, r.position.y - 20), r.size.x)
@@ -1034,8 +1078,12 @@ func _abrechnung() -> void:
 	if schummel.geschummelt:
 		hud.zeige_abrechnung(zeilen, mal, gesamt, "Geschummelt! Zählt nicht für die Bestenliste.")
 		return
-	Game.lauf_melden(Game.level_index, gesamt)
 	var info: Dictionary = Game.levels[Game.level_index]
+	if info.geheim:
+		# das Klangland gehört zu keiner Welt und zu keiner Bestenliste
+		hud.zeige_abrechnung(zeilen, mal, gesamt, "")
+		return
+	Game.lauf_melden(Game.level_index, gesamt)
 	var summe: int = Game.lauf_summe(info.world)
 	hud.zeige_abrechnung(zeilen, mal, gesamt, "" if info.num == 1 else "%s zusammen: %s" % [Game.WORLDS[info.world].name, Game.zahl(summe)])
 	if info.boss:

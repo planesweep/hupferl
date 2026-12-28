@@ -3,7 +3,9 @@
 Aufbau: 18 gleich lange Zeilen, ein Start, ein Ziel oder Endgegner, drei Sternmünzen, Abstände der Checkpoints.
 Wege: rechnet Sprünge mit den Werten aus scripts/player.gd (gehen, rennen, kurz und lang springen, umlenken) und sagt, welche
 Fahnen, Sternmünzen, Geheimtüren und Bewohner von links aus nicht erreichbar sind. Gerechnet wird mit der normalen Figur ohne
-Gegenstände. Bretter, die sich bewegen oder verschwinden, gelten als da. --karte malt die erreichten Stellen als Text."""
+Gegenstände. Bretter, die sich bewegen oder verschwinden, gelten als da. Kisten (s) lassen sich bis zur nächsten Wand oder Kante schieben,
+Tragekissen (t) trägt man auf ihrem Stück Boden überallhin. Dazu sagt es, welche Münzen so hoch hängen, dass man Zauberstern, Feder oder
+Bohne braucht, und ob vorher (höchstens 60 Spalten) so etwas kommt. --karte malt die erreichten Stellen als Text."""
 import sys
 from collections import deque
 from pathlib import Path
@@ -12,7 +14,9 @@ T = 48.0
 DT = 1 / 60
 GEHEN, RENNEN, SPRUNG, RENNSPRUNG = 270.0, 390.0, 880.0, 950.0
 FEDER, KISSEN, SCHWER, FALL = 1450.0, 1190.0, 2300.0, 1000.0
-FEST = set("#?GMWHYRUaB")          # massiv
+KLANG = set("34567890")            # Klangsteine: Boden mit Tasten
+FEST = set("#?GMWHYRUaB") | KLANG   # massiv
+HILFE = set("*YnamM")              # damit kommt man höher
 BRETT = set("=x12")                # von unten durchspringbar
 ZIELE = {"C": "Checkpoint", "Z": "Ziel", "K": "Endgegner", "+": "Sternmünze", "d": "Geheimtür", "k": "Bewohner", "h": "Herz"}
 GEGNER = set("EVXJFQADNOPTcij")
@@ -47,6 +51,17 @@ class Level:
                     self.brett |= {(x + k, y - n) for k in (-1, 0, 1) for n in range(5)}
                 elif c == "q":
                     self.brett |= {(x + k, y + 2) for k in (-1, 0, 1)} | {(x + k, y - 3) for k in (-1, 0, 1)} | {(x + s * 3 + k, y) for s in (-1, 1) for k in (-1, 0, 1)}
+        # Tragekissen: überall auf demselben ebenen Stück Boden darf man federn
+        self.trag, self.kiste = set(), set()
+        for y in range(self.h):
+            for x in range(self.b):
+                if self.g[y][x] in "st":
+                    for r in (-1, 1):
+                        nx = x
+                        while 0 <= nx < self.b and not self.fest(nx, y) and y + 1 < self.h and (self.fest(nx, y + 1) or self.g[y + 1][nx] == "="):
+                            (self.trag if self.g[y][x] == "t" else self.kiste).add((nx, y))
+                            nx += r
+        self.brett |= self.kiste
         self.wind, self.windfuss = {}, {}
         for y in range(self.h):
             for x in range(self.b):
@@ -159,6 +174,13 @@ def wege(l):
         beruehrt |= {(x, y), (x, y - 1)} if l.z(x, y - 1) not in FEST else {(x, y)}
         if art == "steht":
             c = l.z(x, y)
+            if (x, y + 1) in l.kiste:
+                dazu(("steht", x, y + 1))      # die Kiste steht immer nur an einer Stelle, daneben ist Boden
+            if (x, y) in l.trag:
+                for r in (-1, 0, 1):
+                    for v in (120.0, GEHEN, RENNEN):
+                        for w in (None, 0.6):
+                            dazu(flug(l, x, y, r * v, -FEDER, r, 99, w, beruehrt))
             if c in "^p":
                 for r in (-1, 0, 1):
                     for v in (120.0, GEHEN, RENNEN):
@@ -211,6 +233,16 @@ def pruefe(pfad, karte=False):
         for x, y in orte.get(c, []):
             if not any((x + dx, y + dy) in beruehrt for dx in ((0,) if c in "+h" else (-1, 0, 1)) for dy in (0,)):
                 (fehler if c in "CZK+d" else warnung).append(f"{name} bei Spalte {x}, Zeile {y} nicht erreichbar")
+    hoch = sorted((x, y) for x, y in orte.get("o", []) if (x, y) not in beruehrt) if not l.frei else []
+    gruppen = []
+    for x, y in hoch:
+        if gruppen and x - gruppen[-1][-1][0] <= 6:
+            gruppen[-1].append((x, y))
+        else:
+            gruppen.append([(x, y)])
+    for m in gruppen:
+        if not any(m[0][0] - 60 <= x <= m[-1][0] for c in HILFE for x, _ in orte.get(c, [])):
+            warnung.append(f"{len(m)} Münzen bei Spalte {m[0][0]} bis {m[-1][0]} hängen zu hoch, und vorher gibt es nichts, was hilft")
     weit = max(x for x, _ in da)
     if weit < ende - 2:
         fehler.append(f"Weg endet bei Spalte {weit}, Ziel bei {ende}")
@@ -229,6 +261,6 @@ def pruefe(pfad, karte=False):
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf8")
-    dateien = [a for a in sys.argv[1:] if not a.startswith("--")] or sorted(str(p) for p in (Path(__file__).resolve().parent.parent / "levels").glob("level_*.txt"))
+    dateien = [a for a in sys.argv[1:] if not a.startswith("--")] or sorted(str(p) for p in (Path(__file__).resolve().parent.parent / "levels").glob("[lk]*l*.txt"))
     gut = [pruefe(d, "--karte" in sys.argv) for d in dateien]
     sys.exit(0 if all(gut) else 1)

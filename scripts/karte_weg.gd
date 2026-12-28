@@ -11,6 +11,9 @@ const PUNKTE: Array[Vector2] = [
 	Vector2(580, 246), Vector2(676, 202), Vector2(772, 246), Vector2(868, 202), Vector2(962, 244),    # Drache
 	Vector2(1068, 204), Vector2(1172, 200),                                                 # Finale
 ]
+## Das Klangland schwebt als Wolkeninsel links neben der Wolkenwelt (gemalt in map.gd). Hin geht es vom Sturmvogel aus.
+const INSEL := Vector2(66, 440)
+const INSEL_VON := 15
 ## Schild mit dem Namen der Welt (Mitte)
 const SCHILDER: Array[Vector2] = [Vector2(134, 604), Vector2(660, 600), Vector2(893, 317), Vector2(318, 320), Vector2(287, 124), Vector2(622, 293), Vector2(1128, 264)]
 

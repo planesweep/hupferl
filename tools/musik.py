@@ -3,6 +3,7 @@
     python tools/musik.py              # alles neu rechnen (ein paar Minuten)
     python tools/musik.py 3 7          # nur Sturmvogel und Papa-Kopf
     python tools/musik.py klang        # nur Fanfaren, Herzklopfen, Gebrüll und Trommelschlag
+    python tools/musik.py klangland    # nur die Musik der geheimen Welt und der Ton der Klangsteine
     python tools/musik.py 1 --grob     # schnell und nur zum Probieren: ohne Hall
     python tools/musik_pruefen.py      # danach: Lautheit, Schleifen, Klangfarbe, Harmonie nachmessen
 
@@ -848,6 +849,64 @@ def papa_kopf():
     return s
 
 
+def klangland():
+    """Die geheime Welt: drei alte Kinderlieder reichen sich die Hand, alles in C, damit jeder Klangstein dazu passt."""
+    s = Stueck(8, "Klangland", 108, """
+        C | G7 | C | C/G | C | G7 | C/G,G7 | C |
+        C | C/E | F | C | F/A | C/G | G7 | C/E | G7 | C |
+        C | C/E | C/G | C | F/C,C | C/E | C,G7 | C,G7 |
+        F | G7""", vorlauf=0, grund="C2", hall=1.9)
+    s.dynamik((1, 0.82), (8, 0.92), (9, 0.80), (18, 0.95), (19, 0.76), (26, 1.0), (28.9, 0.86))
+    A, B, C, D = T(1, 8), T(9, 18), T(19, 26), T(27, 28)
+    # Hänschen klein: die Okarina geht allein in die weite Welt hinein
+    okarina = s.spur("Okarina", "okarina", 1, -18, 0.40, melodie=True)
+    okarina.spiele(1, """G5:1! E5:1 E5:2 | F5:1! D5:1 D5:2 | C5:1 D5:1 E5:1 F5:1 | G5:1! G5:1 G5:2 |
+        G5:1! E5:1 E5:2 | F5:1! D5:1 D5:2 | C5:1 E5:1 G5:1! G5:1 | C5:3! r:1""", 0.8)
+    # Alle meine Entchen: auf der Spieluhr, die Zupfer watscheln hinterher
+    ente = s.spur("Spieluhr", "spieluhr", 1, -18.5, 0.40, melodie=True)
+    ente.spiele(9, """C5:1! D5:1 E5:1 F5:1 | G5:2! G5:2 | A5:1 A5:1 A5:1 A5:1 | G5:4! | A5:1 A5:1 A5:1 A5:1 | G5:4! |
+        F5:1 F5:1 F5:1 F5:1 | E5:2! E5:2 | D5:1 D5:1 D5:1 D5:1 | C5:3! r:1""", 0.85)
+    s.spur("Glöckchen", "glockenspiel", 1, -24, 0.45).doppel(ente, 12, B, 0.7)
+    s.spur("Quak", "fagott", 1, -23, 0.25).spiele(10, "r:2 r:.5 G3:.5!* r:.5 G3:.5* | r:4 | r:2 r:.5 E3:.5!* r:.5 E3:.5* | r:4 | r:2 r:.5 C3:.5!* r:.5 C3:.5* | r:4 | r:2 r:.5 G3:.5!* r:.5 G3:.5* | r:4 | r:3 C3:.5!* r:.5", 0.8)
+    # Bruder Jakob: als Kanon, erst das Xylofon, zwei Takte später das Fagott
+    jakob = """C5:1! D5:1 E5:1 C5:1 | C5:1! D5:1 E5:1 C5:1 | E5:1! F5:1 G5:2 | E5:1! F5:1 G5:2 |
+        G5:.5! A5:.5 G5:.5 F5:.5 E5:1 C5:1 | G5:.5! A5:.5 G5:.5 F5:.5 E5:1 C5:1 | C5:1 G4:1 C5:2! | C5:1 G4:1 C5:2!"""
+    x = s.spur("Xylofon", "xylofon", 1, -19, 0.30, melodie=True)
+    x.spiele(19, jakob, 0.9)
+    s.spur("Kanon", "fagott", 1, -20, 0.28).spiele(21, "|".join(jakob.split("|")[:6]), 0.8, versatz=-24)
+    s.spur("Kanon hoch", "glockenspiel", 1, -23, 0.45).spiele(23, "|".join(jakob.split("|")[:4]), 0.75, versatz=12)
+    okarina.spiele(27, "A5:1.5! G5:.5 F5:1 A5:1 | G5:1! B4:1 D5:1 F5:1", 0.8)
+    # Begleitung
+    s.spur("Harfe", "harfe", 1, -22, 0.45).begleitung([*A, *D], "01234321", 48, 0.7).begleitung(B, "0.2.1.2.", 48, 0.7).begleitung(C, "02120212", 55, 0.55)
+    s.spur("Zupfbass", "zupfbass", 1, -19.5, 0.18, locker=0.004).bass(A, "1...5...", 36, 0.8).bass(B, "1.5.1.5.", 36, 0.8).bass(C, "1...5.1.", 36, 0.8).bass(D, "1.5.1...", 36, 0.85)
+    s.spur("Zupfer", "pizzicato", 1, -23, 0.30).akkorde([*A, *B, *C], "..x...x.", 64, 3, 0.75).akkorde(D, "x.x.x.xx", 64, 3, 0.8)
+    s.spur("Teppich", "streicher", 1, -26, 0.5).akkorde(range(1, 29), "X-------", 60, 4, 0.55)
+    s.spur("Rassel", "rassel", 1, -29, 0.2).schlag(range(1, 29), "x.o.x.oo", 0.7)
+    s.spur("Trommelchen", "trommel", 1, -26, 0.25).schlag([*B, *C], "x...o.o.", 0.6, {18: "x...x.xx", 26: "x...xxxx"}).schlag(D, "x.o.x.xx", 0.7)
+    # und zum Schluss, wie immer in dieser Familie:
+    s.spur("Pröt", "proet", 1, -21, 0.2).note(s.start(28) + 3, 0.7, "C2", 0.9)
+    return s
+
+
+def klangstein():
+    """Der Ton der Klangsteine (c''): Holzstab mit Glöckchen. Die anderen Töne macht das Spiel über die Geschwindigkeit."""
+    n = int(1.5 * RATE)
+    y = np.zeros(n)
+    for x, laut in ((K.xylofon(72, 0.5, 0.9, 0), 0.9), (K.glockenspiel(72, 1.5, 0.7, 0), 0.55), (K.spieluhr(84, 1.5, 0.5, 0), 0.16)):
+        x = x.mean(1)[:n]
+        y[:len(x)] += x * laut
+    y *= np.clip((1.5 - K.zeit(n)) / 0.4, 0, 1)
+    wav("klang.wav", y / np.abs(y).max() * 0.80)
+
+
+def baue_klangland(grob=False):
+    lagen, zurueck = rechne(klangland(), grob)
+    ogg("music_klang.ogg", lagen[0])
+    schleife_eintragen("music_klang.ogg", zurueck / RATE)
+    klangstein()
+    return "fertig: Klangland"
+
+
 STUECKE = {1: koenig_grumpel, 2: frost_grumpel, 3: sturmvogel, 4: vulkan_koenig, 5: krake_krakus, 6: schattendrache, 7: papa_kopf}
 
 
@@ -1161,6 +1220,8 @@ def schlaege():
 
 def aufgabe(a):
     art, nr, grob = a
+    if art == "klangland":
+        return baue_klangland(grob)
     if art == "stueck":
         return f"fertig: Stück {baue(nr, grob)}"
     return {"fanfare": lambda: fanfare(nr), "herz": herzklopfen, "bruell": lambda: gebruell(nr), "schlaege": schlaege}[art]()
@@ -1171,6 +1232,8 @@ def main():
     grob = "--grob" in sys.argv
     nummern = [int(a) for a in worte if a.isdigit()] or ([] if worte else list(STUECKE))
     liste = [("stueck", n, grob) for n in sorted(nummern, key=lambda n: -n)]
+    if not worte or "klangland" in worte:
+        liste.append(("klangland", 0, grob))
     if not worte or "klang" in worte:
         liste += [("fanfare", n, grob) for n in STUECKE] + [("bruell", n, grob) for n in BRUELL] + [("herz", 0, grob), ("schlaege", 0, grob)]
     with ProcessPoolExecutor(min(7, len(liste))) as p:

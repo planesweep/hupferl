@@ -7,7 +7,7 @@ const NAMES := ["jump", "coin", "stomp", "bump", "break", "bubble", "pop", "join
 		"trap", "life", "item", "boss_hit", "boss_down", "shake", "throw", "gameover",
 		"thunder", "swim", "flap", "fire", "star", "boing", "kuckuck",
 		"pups1", "pups2", "pups3", "pups4", "pups5", "pups6", "boss_stampf", "boss_wende",
-		"boss_bruell1", "boss_bruell2", "boss_bruell3", "boss_bruell4", "boss_bruell5", "boss_bruell6"]
+		"boss_bruell1", "boss_bruell2", "boss_bruell3", "boss_bruell4", "boss_bruell5", "boss_bruell6", "klang"]
 
 ## Pupse nach Länge (gerechnet von tools/pups.py)
 const PUPSE := {"kurz": ["pups1", "pups3", "pups4"], "lang": ["pups2", "pups5", "pups6"]}
@@ -39,6 +39,8 @@ var _laut := LAUT
 var _herz: AudioStreamPlayer      # Herzklopfen vor der Arena
 var _naehe := 0.0
 var _fanfare: AudioStreamPlayer
+var _klang_nah := 0.0             # an den Klangsteinen macht die Musik Platz für die Töne
+var _klang_soll := 0.0
 
 
 func _ready() -> void:
@@ -114,7 +116,9 @@ func _process(delta: float) -> void:
 		laut = clampf(db_to_linear(maxf(AudioServer.get_bus_peak_volume_left_db(b, 0), AudioServer.get_bus_peak_volume_right_db(b, 0))) * 2.4, 0.0, 1.0)
 	_mund = maxf(laut, move_toward(_mund, 0.0, delta * 7.0))
 	# Musik etwas leiser, solange Papa redet; vor der Arena macht sie dem Herzklopfen Platz
-	var soll := _laut - (7.0 if _stimme.playing else 0.0) - _naehe * 17.0
+	_klang_nah = move_toward(_klang_nah, _klang_soll, delta * 1.5)
+	_klang_soll = 0.0
+	var soll := _laut - (7.0 if _stimme.playing else 0.0) - _naehe * 17.0 - _klang_nah * 15.0
 	music.volume_db = move_toward(music.volume_db, soll, delta * 30.0)
 	_mische_boss(delta)
 	if _herz.stream:
@@ -151,6 +155,8 @@ func play_music(track: String) -> void:
 		return
 	var path := "res://sounds/%s.wav" % track
 	if not ResourceLoader.exists(path):
+		path = "res://sounds/%s.ogg" % track
+	if not ResourceLoader.exists(path):
 		music.stop()
 		return
 	_music_name = track
@@ -161,6 +167,11 @@ func play_music(track: String) -> void:
 	music.stream = load(path)
 	music.pitch_scale = 1.0
 	music.play()
+
+
+## Jemand steht am Klavier (scripts/klangspiel.gd meldet es in jedem Bild)
+func klang_nah(wie: float) -> void:
+	_klang_soll = maxf(_klang_soll, wie)
 
 
 func set_music_speed(speed: float) -> void:

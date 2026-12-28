@@ -44,6 +44,7 @@ var riese := false
 var _hp := 1
 var _gross := 1.0        # Größe im Vergleich zu normal
 var _schreck := 0.0      # Riese gerade getroffen: kurz unverwundbar
+var harmlos := 0.0       # gerade erst aufgetaucht (Helfer eines Endgegners): halb durchsichtig und tut noch nicht weh
 var _flucht := 0.0       # rennt vor einer Stinkwolke davon
 var _t := 0.0
 var _defeated := false
@@ -146,6 +147,9 @@ func _physics_process(delta: float) -> void:
 		return
 	_schreck = maxf(0.0, _schreck - delta)
 	_flucht = maxf(0.0, _flucht - delta)
+	if harmlos > 0.0:
+		harmlos = maxf(0.0, harmlos - delta)
+		modulate.a = 1.0 if harmlos <= 0.0 else 0.55 + 0.2 * sin(harmlos * 30.0)
 
 	match kind:
 		"flyer":
@@ -448,7 +452,7 @@ func _check_players() -> void:
 			# Kleinkind-Modus: prallt harmlos vom Stachel ab
 			p.stomp_bounce()
 			return
-		if kind == "cannon":
+		if kind == "cannon" or harmlos > 0.0:
 			continue
 		p.hurt()
 

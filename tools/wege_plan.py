@@ -161,7 +161,9 @@ def flug_stand(l, x, y, dx, r, v, s, halten, wende, wind):
 
 def plane(pfad):
     kopf, g = P.lade(pfad)
-    l = P.Level(kopf, g)
+    # der Test-Spieler trägt keine Kissen und schiebt Kisten nur aus Versehen: für ihn sind Kisten einfach Stufen
+    P.FEST.add("s")
+    l = P.Level(kopf, [z.replace("t", ".") for z in g])
     l.glatt = kopf.get("glatt") == "1"
     ort = lambda c: next(((x, y) for y in range(l.h) for x in range(l.b) if l.z(x, y) == c), None)
     start = ort("S")

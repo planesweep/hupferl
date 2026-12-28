@@ -63,10 +63,11 @@ func _genommen(body: Node) -> void:
 		Fx.zahl(get_parent(), global_position + Vector2(0, -40), "+500", Color("ffd23b"), 34)
 		var n: int = Game.zahl_sternmuenzen(Game.level_index)
 		if n >= 3:
-			Game.main.hud.toast("Alle drei Sternmünzen!", Color("ffd23b"))
 			Game.add_life()
+			Game.main.hud.toast("Alle drei Sternmünzen: +1 Leben!", Color("ffd23b"), 3.5)
 		else:
-			Game.main.hud.toast("Sternmünze %d von 3!" % n, Color("ffd23b"))
+			# sagt jedes Mal dazu, wofür sie gut ist
+			Game.main.hud.toast("Sternmünze %d von 3  ·  %s = 1 Leben" % [n, "noch 2" if n == 1 else "noch eine"], Color("ffd23b"), 3.5)
 	else:
 		Game.add_coins(3)
 	queue_free()

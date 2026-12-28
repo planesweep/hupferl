@@ -7,12 +7,14 @@ extends CharacterBody2D
 ## Draufspringen tut nur weh, wenn er schwindelig ist oder ausruht (gelber Pfeil über dem Kopf). Sonst macht es "Dong!" und man prallt ab.
 ## Bei Leicht zählt jeder Sprung, im richtigen Moment 3 statt 2 Schaden. Draufspringen = 2 Schaden, Seifenblase oder Feuerball = 1 (sonst prallen sie ab, nach vier Stück
 ## zählt es trotzdem einmal). Wer ihn beim Ausholen anpupst, bringt ihn einmal je Phase aus dem Konzept.
+## Bei König Grumpel (dem ersten) heißt "Sterne": Jetzt tut nichts von ihm mehr weh. Darum kommen sie erst, wenn seine Wellen ausgerollt sind.
 ## Drei Phasen (volle, zwei Drittel, ein Drittel der Lebenspunkte), jede bringt einen neuen Angriff.
 ## Wie schwer das wirklich ist, misst tools/test_schwierigkeit.gd.
 
 const Fx := preload("res://scripts/fx.gd")
 const Effekte := preload("res://scripts/effekte.gd")
 const ProjectileScript := preload("res://scripts/boss_projectile.gd")
+const WelleScript := preload("res://scripts/boss_welle.gd")
 const Pups := preload("res://scripts/pups.gd")
 const PlayerVisual := preload("res://scripts/player_visual.gd")
 const FigurAnim := preload("res://scripts/figur_anim.gd")
@@ -26,7 +28,7 @@ const BILDER := {1: "grumpel", 2: "frost", 3: "vogel", 4: "vulkan", 5: "krake", 
 ## hp = Leben bei Leicht, Normal und Schwer (ein Sprung kostet 2). Ausgemessen mit tools/test_schwierigkeit.gd:
 ## Normal etwa 6 Versuche, Schwer etwa 10, bei Leicht klappt es meist beim ersten Mal
 const CONFIG := {
-	1: {"name": "König Grumpel", "hp": [6, 12, 12], "size": Vector2(100, 86), "scale": 2.7},
+	1: {"name": "König Grumpel", "hp": [6, 10, 11], "size": Vector2(100, 86), "scale": 2.7},
 	2: {"name": "Frost-Grumpel", "hp": [8, 12, 16], "size": Vector2(100, 86), "scale": 2.7},
 	3: {"name": "Sturmvogel", "hp": [7, 18, 26], "size": Vector2(110, 80), "scale": 3.2},
 	4: {"name": "Vulkan-König", "hp": [8, 12, 14], "size": Vector2(116, 100), "scale": 3.1},
@@ -63,6 +65,7 @@ var _invuln := 0.0
 var sanft := 0.0           # so lange schubst er nur, statt weh zu tun
 var _blitz := 0.0          # heller Schein nach einem Treffer, klingt weich ab
 var _dizzy := 0.0
+var _benommen := 0.0       # König Grumpel: so lange wird ihm gleich schwindelig, vorher rollen noch seine Wellen aus
 var _dead := false
 var _dead_t := 0.0
 var _was_air := false
@@ -190,8 +193,22 @@ func sage_einmal(was: String, text: String) -> void:
 
 func schwindlig(sekunden: float) -> void:
 	velocity.x = 0.0
+	if variant == 1 and _wellen_rollen():
+		_benommen = sekunden
+		return
+	_benommen = 0.0
 	_dizzy = Game.boss_pause(sekunden)
 	_pupst()
+
+
+## Liegt da und rappelt sich: die Sterne kommen, sobald die letzte Welle weg ist (ruft das Hirn in jedem Bild auf)
+func rappelt_sich() -> void:
+	if not _wellen_rollen():
+		schwindlig(_benommen)
+
+
+func _wellen_rollen() -> bool:
+	return get_parent().get_children().any(func(k: Node) -> bool: return k is WelleScript and not k.is_queued_for_deletion())
 
 
 func erschuettert() -> void:
@@ -461,7 +478,7 @@ func _check_players() -> void:
 			elif _invuln <= 0.0:
 				_dong(p)
 			continue
-		var harmless: bool = offen() or _wut > 0.0 or sanft > 0.0 or (_hirn.has_method("harmlos") and _hirn.harmlos())
+		var harmless: bool = offen() or _wut > 0.0 or sanft > 0.0 or _benommen > 0.0 or (_hirn.has_method("harmlos") and _hirn.harmlos())
 		if _invuln > 0.35:
 			harmless = true   # gerade getroffen: er ist mit sich selbst beschäftigt
 		if variant in [3, 6] and _hirn.zug == "steigt" and _floor_y - global_position.y < 130.0:
@@ -500,7 +517,7 @@ func _dong(p: Node) -> void:
 
 ## Jemand hat ihn angepupst: Beim Ausholen bringt ihn das einmal je Phase völlig aus dem Konzept
 func riecht() -> void:
-	if not active or _dead or _wut > 0.0 or offen() or _gepupst >= phase or not variant in [1, 2, 4] or not is_on_floor():
+	if not active or _dead or _wut > 0.0 or offen() or _benommen > 0.0 or _gepupst >= phase or not variant in [1, 2, 4] or not is_on_floor():
 		return
 	_gepupst = phase
 	Fx.zahl(get_parent(), global_position + Vector2(0, -_size.y - 26.0), "Igitt!", Color("c8ec78"), 34)
@@ -541,6 +558,7 @@ func damage(n: int) -> void:
 	var sauer := neu > phase
 	if n > 1 or offen():
 		_dizzy = 0.0
+		_benommen = 0.0
 		if not sauer or variant in [5, 7]:
 			_hirn.getroffen()
 	if variant == 7:
@@ -550,6 +568,7 @@ func damage(n: int) -> void:
 		phase = neu
 		_wut = 1.5
 		_dizzy = 0.0
+		_benommen = 0.0
 		velocity = Vector2.ZERO
 		Game.main.hud.show_banner(["", "Jetzt wird er sauer!", "Jetzt wird er richtig wild!"][phase - 1], 1.5, 0.2)
 
@@ -604,7 +623,7 @@ func _zeige(delta: float) -> void:
 	elif _dead or (_dizzy > 0.0 and _aufprall <= 0.0):
 		_spiele("schwindel")
 		_lauf(delta)
-	elif _aufprall > 0.0 and variant in [1, 2, 4]:
+	elif (_aufprall > 0.0 or _benommen > 0.0) and variant in [1, 2, 4]:
 		_spiele("sprung")
 		_bildnr(3)
 	elif not active or _wut > 0.0:
@@ -734,7 +753,7 @@ func _male_vorne() -> void:
 				_schein(_vorne, _papa_punkt(e), 60.0 * _glow, Color(2.6, 0.7, 0.15, 0.85 * _glow))
 	if offen():
 		var oben := -(_size.y - _sink) - 16.0
-		for i in 4:
+		for i in 4 if _hirn.sterne() else 0:
 			var a := _t * 5.0 + TAU * i / 4.0
 			var gr := 0.75 + 0.25 * sin(a)
 			Fx.star(_vorne, Vector2(cos(a) * _size.x * 0.42, oben + sin(a) * 10.0), 11.0 * gr, 5.0 * gr, Color(1.5, 1.2, 0.3), _t * 4.0, Color.WHITE, 1.5)

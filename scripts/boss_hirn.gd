@@ -47,6 +47,11 @@ func offen() -> bool:
 	return b._dizzy > 0.0
 
 
+## Kreisen Sterne über ihm? Sonst zeigt nur der gelbe Pfeil: draufspringen geht, aber aufpassen
+func sterne() -> bool:
+	return offen()
+
+
 ## Landeplatz, der am Boden blinkt, sonst null
 func landeplatz() -> Variant:
 	return null
@@ -150,6 +155,8 @@ func helfer(art: String, hoch: float = 10.0) -> void:
 		var e := EnemyScript.new()
 		e.kind = art
 		e.dir = seite
+		if b.variant == 1:
+			e.harmlos = 0.9    # taucht direkt neben den Spielern auf: erst schauen lassen, dann rempeln
 		b.get_parent().add_child(e)
 		e.global_position = b.global_position + Vector2(seite * 90.0, -hoch)
 

@@ -1,6 +1,7 @@
 extends Node
 ## Werkzeug: startet ein Level mit Computer-Spielern, speichert Bilder und misst die Bildzeit.
 ## Aufruf über tools/shot.sh. Argumente nach "--": --level=N --at=4,10 --shot=pfad [--steh] [--bots] [--form=feder,feuer] [--boss] [--kronen] [--ruf=winken|aua|platt|gag|tanzen] [--ziel] [--liste] [--eingabe] [--menue] [--karte] [--frei=7]
+## [--spalte=N] stellt alle in diese Spalte, [--was] zeigt "Was ist was?", [--klang] öffnet auf der Karte das Klangland, [--stufe=0..2]
 
 var _times: Array[float] = []
 var _out := ""
@@ -14,6 +15,8 @@ var _ziel := false
 var _liste := ""
 var _ruf := ""
 var _formen: PackedStringArray = []
+var _spalte := -1
+var _was := false
 
 
 func _ready() -> void:
@@ -42,6 +45,16 @@ func _ready() -> void:
 		elif a == "--kronen":
 			for w in Game.WORLDS:
 				Game.geheimnisse[w.theme] = true
+		elif a.begins_with("--spalte="):
+			_spalte = int(a.substr(9))
+		elif a == "--was":
+			_was = true
+		elif a == "--klang":
+			Game.klangland_frei = true
+			Game.klaenge = {"level_09": true}
+			Game.map_cursor = Game.klangland()
+		elif a.begins_with("--stufe="):
+			Game.schwierigkeit = int(a.substr(8))
 		elif a == "--menue":
 			_menue = true
 		elif a == "--boss":
@@ -72,7 +85,7 @@ func _start(level: int, karte: bool) -> void:
 	if karte:
 		Game.demo = false
 		Game.direct_start = false
-		Game.unlocked = Game.levels.size()
+		Game.unlocked = Game.normale
 		for a in OS.get_cmdline_user_args():
 			if a.begins_with("--frei="):
 				Game.unlocked = int(a.substr(7))
@@ -165,6 +178,14 @@ func _process(delta: float) -> void:
 				for c in "ANNA":
 					szene.liste._tippe(c)
 			_liste = ""
+	if _spalte >= 0 and _t > 0.3 and Game.main and not Game.main.players.is_empty():
+		for k in Game.main.players.size():
+			var x: float = (_spalte + 0.5 + k * 1.3) * Game.main.T
+			Game.main.players[k].global_position = Vector2(x, Game.main.ground_y_below(x, 6) - 4.0)
+		_spalte = -1
+	if _was and _t > 1.0 and Game.main:
+		_was = false
+		Game.main._was.zeige()
 	if _menue and _t > 1.0 and Game.main:
 		_menue = false
 		Game.main.open_pause()
